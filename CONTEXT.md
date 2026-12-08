@@ -23,6 +23,7 @@ This is **not** a hosted service. It runs locally with simulators by default. Li
 | Threat model and known gaps | [docs/security.md](docs/security.md) |
 | Measured evidence and limits | [docs/case-study.md](docs/case-study.md), [docs/benchmarks.md](docs/benchmarks.md) |
 | Operating sequence | [docs/runbook.md](docs/runbook.md) |
+| Licence and reuse terms | [LICENSE](LICENSE) |
 | Schema and migrations | [src/db.ts](src/db.ts) |
 | Policy implementation | [src/policy.ts](src/policy.ts) |
 | Request lifecycle | [src/requests.ts](src/requests.ts) |

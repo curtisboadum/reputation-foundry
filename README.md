@@ -5,7 +5,7 @@
 ![SQLite WAL](https://img.shields.io/badge/sqlite-WAL-003B57)
 ![Tests 58/58](https://img.shields.io/badge/tests-58%2F58-2ea44f)
 ![Status reference implementation](https://img.shields.io/badge/status-v0.1%20reference-E7B75F)
-![Licence review only](https://img.shields.io/badge/licence-review%20only-6b7280)
+![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
 
 **A production-shaped template for building an AI reputation management system.** It is Google-first, multi-tenant, and built around a policy engine that makes review gating, incentives, staff quotas and duplicate asks structurally impossible. The full request, review, complaint and billing loop runs offline against simulators, with measured tests and a real benchmark behind it.
 
@@ -202,4 +202,8 @@ This is a template because those boundaries are explicit. It is useful precisely
 
 ## Licence
 
-Copyright © 2026 Curtis Boadum. All rights reserved. Published for review and evaluation; no reuse is granted. See [LICENSE](LICENSE). FlowAudit and Reputation Foundry marks are not licensed for reuse.
+**MIT.** See [LICENSE](LICENSE). You can use, fork, modify and ship this commercially, provided the copyright and permission notice stay with it.
+
+The Reputation Foundry and FlowAudit names, marks and brand assets are outside that grant. If you fork this for a product or a client, replace them with your own brand.
+
+If you build on it, the most useful pull requests are the unglamorous ones: another provider adapter, a policy or retention edge case, or a benchmark that keeps the holdout honest. Run `npm run check` before opening one; it is the same gate CI uses.

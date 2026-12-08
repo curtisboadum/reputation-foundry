@@ -1,9 +1,9 @@
 {
   "name": "reputation-foundry",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "A production-shaped template for building an AI reputation management system.",
+  "license": "MIT",
   "engines": {
     "node": ">=24"
   },
