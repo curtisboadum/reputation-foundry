@@ -94,7 +94,7 @@ The full data model, eligibility order, request state machine, attribution maths
 | Intelligence | Local sentiment/topics, template and HTTP reply drafting, guarded auto-publish |
 | Complaints | Auto-open, severity, SLA, acknowledgement, escalation, resolution |
 | Reporting | Funnel, ratings, topics, source mix, complaint load, holdout lift |
-| Billing | Trial/Starter/Growth/Scale, caps, Stripe Checkout and signed webhooks |
+| Billing | Entitlements, request/location caps, Stripe Checkout and signed webhooks |
 | Operations | Worker lease, `/healthz`, `/readyz`, `/metrics`, backup, migrations |
 | Interface | Server-rendered admin UI, JSON API, public review/feedback/opt-out pages |
 
@@ -139,19 +139,13 @@ The defects that mattered:
 
 The review also found that personalisation lowercased names, a follow-up insert had a column/value mismatch, and the architecture document claimed a Postgres driver swap that the SQL does not support. All three are fixed. The full list, including a control that was verified rather than repaired, is in [reviews.md](reviews.md).
 
-## 7. Unit economics
+## 7. Operating cost
 
 At the modelled 60% SMS / 30% email / 10% WhatsApp mix, variable cost is **$44.32 per 1,000 requests** and **$0.37 per expected review** at 12% conversion.
 
-| Plan | Price | Locations | Requests | Gross margin |
-|---|---:|---:|---:|---:|
-| Starter | $79 | 1 | 300 | **69.9%** |
-| Growth | $149 | 3 | 1,000 | **61.9%** |
-| Scale | $299 | 10 | 3,000 | **49.9%** |
+Infrastructure is roughly **$7/month** for a 2 vCPU / 2 GB VPS. Messaging is the variable cost, not compute: one VPS, one SQLite file, two Node processes and two runtime dependencies. Support time is the largest operational variable; at 60 minutes per deployment per month it dominates the provider bill.
 
-Infrastructure is roughly **$7/month** for a 2 vCPU / 2 GB VPS, shared across tenants. Messaging is the variable cost, not compute. The largest sensitivity is support time: at 60 minutes per business per month, Starter margin falls to about 40%. Full derivation and assumptions: [costs.md](costs.md).
-
-The honest economic statement is: **the model works at the assumed channel mix and support load; both are assumptions until a pilot replaces them.**
+The honest cost statement is: **the number is driven by provider rates and the request-to-review conversion assumption; both must be replaced with real deployment data.** Full derivation: [costs.md](costs.md).
 
 ## 8. What this build demonstrates
 

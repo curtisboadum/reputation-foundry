@@ -204,17 +204,17 @@ evidence sets. It is also testable: the A/B harness measures it per tenant.
 
 ## 3. Competitor teardown
 
-Prices are public list prices, USD, as displayed on 2026-12-08. Enterprise
-platforms hide price behind a quote; that is itself a finding.
+Public evidence recorded on 2026-12-08. Enterprise platforms hide packaging
+behind a quote; that is itself a finding.
 
-| Product | Public price | Strongest mechanism | Weakness / opening |
-|---|---|---|---|
-| **GatherUp** | $99/mo 1 location; $60/location/mo 2+ (annual) | Universal BCC email integration — BCC a location address on any transactional email and a request is created; flexible delay (1–23h, 1–7d, 1–12w); 100+ review sites | Their published "Ratings & Reviews Flow" routes by rating before the public review, which is exactly the gating Google prohibits. We implement the BCC-style ingestion and flexible delay, but a single ungated path |
-| **NiceJob** | $75–135/mo | CRM triggers on "job complete"/"invoice paid"; 1 SMS + up to 3 emails/14 days; review widgets and microsite | Reminder volume looks tuned for vendor-reported volume, not recipient tolerance; no published methodology. We cap at 2 touches and measure holdout lift |
-| **Birdeye** | Quote only; ~$80–115/location/mo (Reputation comparable) | Broad suite: reviews, listings, messaging, AI replies | Public complaints cluster around billing and contracts: 90-day notice, 8% renewal fee, disputed charges after cancellation requests (G2, Trustpilot). Our opening: month-to-month, published price, self-serve cancel |
-| **Podium** | No public price | SMS-first conversation and payments; strong local SMB brand | Cancellation/auto-renewal complaints are the dominant public theme; support quality complaints; duplicate review requests reported by a Capterra reviewer ("clients received review requests multiple times — even if they had already left a review"). Our opening: duplicate prevention by construction and transparent billing |
-| **Reputation.com** | $80/location/mo (Core), $115 with Pulse | Enterprise analytics and listening | Price and implementation weight for a 1–3 location business |
-| **Shout About Us** | $0.50–$3.00/location/mo + usage | Review-data API across 80+ sites, webhooks | A build-vs-buy benchmark: at 100 locations this is $50–300/mo for data only, still leaving the request engine, consent, and billing to build |
+| Product | Strongest mechanism | Weakness / opening |
+|---|---|---|
+| **GatherUp** | Universal BCC email integration — BCC a location address on any transactional email and a request is created; flexible delay (1–23h, 1–7d, 1–12w); 100+ review sites | Their published "Ratings & Reviews Flow" routes by rating before the public review, which is exactly the gating Google prohibits. We implement the BCC-style ingestion and flexible delay, but a single ungated path |
+| **NiceJob** | CRM triggers on "job complete"/"invoice paid"; 1 SMS + up to 3 emails/14 days; review widgets and microsite | Reminder volume looks tuned for vendor-reported volume, not recipient tolerance; no published methodology. We cap at 2 touches and measure holdout lift |
+| **Birdeye** | Broad suite: reviews, listings, messaging, AI replies | Public complaints cluster around billing and contracts: 90-day notice, 8% renewal fee, disputed charges after cancellation requests (G2, Trustpilot). Our opening: month-to-month terms and self-serve cancellation |
+| **Podium** | SMS-first conversation and payments; strong local SMB brand | Cancellation/auto-renewal complaints are the dominant public theme; support quality complaints; duplicate review requests reported by a Capterra reviewer ("clients received review requests multiple times — even if they had already left a review"). Our opening: duplicate prevention by construction and transparent billing |
+| **Reputation.com** | Enterprise analytics and listening | Implementation weight for a 1–3 location business |
+| **Shout About Us** | Review-data API across 80+ sites, webhooks | Data-only API; still leaves the request engine, consent and billing to build |
 
 Public complaint sources:
 https://www.capterra.com/p/164285/Podium/, https://www.trustpilot.com/review/podium.com,
@@ -331,7 +331,7 @@ because a half-working channel is worse than no channel.
 2. **Honest measurement.** Everyone reports "reviews generated"; nobody shows a
    control group. Holdout lift is defensible in a sales conversation and makes
    renewal a data decision.
-3. **Published per-location pricing, month-to-month.** The most consistent
+3. **Month-to-month terms and self-serve cancellation.** The most consistent
    complaint theme across Birdeye and Podium is contract and billing friction.
 4. **Duplicate prevention.** A documented Capterra complaint is customers being
    asked repeatedly after already reviewing. Unique constraints and a cooldown

@@ -1,7 +1,6 @@
 /**
- * All money is in cents. Prices were read on 2026-12-08 from the sources below.
- * Anything marked `assumed` is not from a published rate card and must be
- * confirmed before it is used in a contract.
+ * All money is in cents. Provider rates were read on 2026-12-08 from the
+ * sources below. Anything assumed is not from a published rate card.
  */
 export type CostModel = {
   asOf: string;
@@ -10,9 +9,8 @@ export type CostModel = {
   email: { perEmailCents: number; share: number };
   whatsapp: { perMessageCents: number; share: number; assumed?: boolean };
   ai: { perReviewCents: number; reviewsPerHundredRequests: number };
-  infrastructure: { monthlyCents: number; includedRequests: number };
-  support: { minutesPerBusinessMonth: number; hourlyCents: number };
-  stripe: { percent: number; fixedCents: number };
+  infrastructure: { monthlyCents: number };
+  support: { minutesPerDeploymentMonth: number; hourlyCents: number };
   conversionRate: number;
 };
 
@@ -29,9 +27,8 @@ export const DEFAULT_COST_MODEL: CostModel = {
   email: { perEmailCents: 0.09, share: 0.3 },
   whatsapp: { perMessageCents: 1.13, share: 0.1 },
   ai: { perReviewCents: 0.04, reviewsPerHundredRequests: 20 },
-  infrastructure: { monthlyCents: 700, includedRequests: 1000 },
-  support: { minutesPerBusinessMonth: 15, hourlyCents: 3000 },
-  stripe: { percent: 2.9, fixedCents: 30 },
+  infrastructure: { monthlyCents: 700 },
+  support: { minutesPerDeploymentMonth: 15, hourlyCents: 3000 },
   conversionRate: 0.12,
 };
 
@@ -66,54 +63,6 @@ export function computeRequestCost(requests: number, model: CostModel = DEFAULT_
   };
 }
 
-export type BusinessEconomics = {
-  planPriceCents: number;
-  requestsPerMonth: number;
-  messagingCents: number;
-  aiCents: number;
-  infrastructureShareCents: number;
-  supportCents: number;
-  stripeCents: number;
-  totalCostCents: number;
-  grossMarginCents: number;
-  grossMarginPercent: number;
-  costPerReviewCents: number | null;
-};
-
-export function businessEconomics(
-  planPriceCents: number,
-  requestsPerMonth: number,
-  model: CostModel = DEFAULT_COST_MODEL,
-  businessesPerDeployment = 20,
-): BusinessEconomics {
-  const request = computeRequestCost(requestsPerMonth, model);
-  const infraShare = model.infrastructure.monthlyCents / Math.max(1, businessesPerDeployment);
-  const support = (model.support.minutesPerBusinessMonth / 60) * model.support.hourlyCents;
-  const stripe = (planPriceCents * model.stripe.percent) / 100 + model.stripe.fixedCents;
-  const total = request.totalCents + infraShare + support + stripe;
-  const reviews = requestsPerMonth * model.conversionRate;
-  return {
-    planPriceCents,
-    requestsPerMonth,
-    messagingCents: request.messagingCents,
-    aiCents: request.aiCents,
-    infrastructureShareCents: round2(infraShare),
-    supportCents: round2(support),
-    stripeCents: round2(stripe),
-    totalCostCents: round2(total),
-    grossMarginCents: round2(planPriceCents - total),
-    grossMarginPercent: planPriceCents ? round2(((planPriceCents - total) / planPriceCents) * 100) : 0,
-    costPerReviewCents: reviews > 0 ? round2(request.totalCents / reviews) : null,
-  };
-}
-
-export function breakEvenRequests(planPriceCents: number, model: CostModel = DEFAULT_COST_MODEL): number {
-  const marginal = computeRequestCost(1000, model).totalCents / 1000;
-  const fixed = model.support.hourlyCents * (model.support.minutesPerBusinessMonth / 60) + model.stripe.fixedCents;
-  if (marginal <= 0) return Number.POSITIVE_INFINITY;
-  return Math.max(0, Math.floor((planPriceCents - fixed) / marginal));
-}
-
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
@@ -126,7 +75,7 @@ export function costTable(): string {
   const lines: string[] = [];
   lines.push("# Operating cost model");
   lines.push("");
-  lines.push(`Inputs as of ${DEFAULT_COST_MODEL.asOf}. All figures USD, excluding sales tax.`);
+  lines.push(`Provider rates as of ${DEFAULT_COST_MODEL.asOf}. All figures USD, excluding sales tax.`);
   lines.push("");
   lines.push("| Volume | Messaging | AI | Total | Per request | Per 1,000 | Cost per review (12% conv.) |");
   lines.push("|---|---|---|---|---|---|---|");
@@ -137,29 +86,7 @@ export function costTable(): string {
     );
   }
   lines.push("");
-  lines.push("## Per business, per month");
-  lines.push("");
-  lines.push("| Plan | Price | Requests | Variable | Infra share | Support | Stripe | Total cost | Margin | Margin % |");
-  lines.push("|---|---|---|---|---|---|---|---|---|---|");
-  const plans: { name: string; price: number; requests: number }[] = [
-    { name: "Starter", price: 7900, requests: 300 },
-    { name: "Growth", price: 14900, requests: 1000 },
-    { name: "Scale", price: 29900, requests: 3000 },
-  ];
-  for (const plan of plans) {
-    const e = businessEconomics(plan.price, plan.requests);
-    lines.push(
-      `| ${plan.name} | ${formatMoney(plan.price)} | ${plan.requests} | ${formatMoney(e.messagingCents + e.aiCents)} | ${formatMoney(e.infrastructureShareCents)} | ${formatMoney(e.supportCents)} | ${formatMoney(e.stripeCents)} | ${formatMoney(e.totalCostCents)} | ${formatMoney(e.grossMarginCents)} | ${e.grossMarginPercent}% |`,
-    );
-  }
-  lines.push("");
-  lines.push("## Break-even");
-  lines.push("");
-  lines.push(`At the Starter price of $79, a business breaks even at roughly **${breakEvenRequests(7900).toLocaleString()} requests/month** before support time. The plan's 300-request allowance is the real constraint, not the message cost.`);
-  lines.push("");
-  lines.push("## Sensitivity: SMS is the whole cost");
-  lines.push("");
-  lines.push("Meta's utility rate is used because a review request follows a transaction. If Meta classifies it as marketing, the Australian rate is 8.42c and the cost triples; that classification must be confirmed in template review.");
+  lines.push("## Sensitivity: SMS share");
   lines.push("");
   lines.push("| SMS share | Cost per 1,000 requests |");
   lines.push("|---|---|");
@@ -168,7 +95,9 @@ export function costTable(): string {
     lines.push(`| ${Math.round(share * 100)}% | ${formatMoney(computeRequestCost(1000, model).totalCents)} |`);
   }
   lines.push("");
-  lines.push("A US deployment at $0.0083/segment is about 6× cheaper on SMS than Australia. That is a pricing lever, not a rounding error.");
+  lines.push(
+    `Support is modelled at ${DEFAULT_COST_MODEL.support.minutesPerDeploymentMonth} minutes per deployment per month at $${(DEFAULT_COST_MODEL.support.hourlyCents / 100).toFixed(0)}/h; at longer support times it dominates the provider costs above.`,
+  );
   lines.push("");
   return lines.join("\n");
 }

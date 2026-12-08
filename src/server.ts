@@ -41,7 +41,6 @@ import { entitlementSummary, handleStripeEvent, tenantCanSend, verifyStripeSigna
 import { addLocation, createApiKey, createTenant, createUser } from "./onboarding.ts";
 import { tick, type WorkerDeps } from "./worker.ts";
 import { addDays, escapeHtml, firstName, hmac, nowIso, safeEqual, sha256, token } from "./util.ts";
-import { planFor } from "./plans.ts";
 import type { CustomerRow, LocationRow, RequestRow, ReviewRow, TenantRow } from "./types.ts";
 
 const MAX_BODY = 1_000_000;
@@ -296,10 +295,6 @@ function badge(state: string): string {
         ? "warn"
         : "";
   return `<span class="badge ${cls}">${escapeHtml(state.replaceAll("_", " "))}</span>`;
-}
-
-function money(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
 }
 
 function fmtDate(value: string | null): string {
@@ -661,8 +656,8 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
         <div style="margin-top:12px"><button type="submit">Save settings</button></div>
       </form>
       <h2>Plan</h2>
-      <p class="small">${escapeHtml(entitlement.plan)} · ${entitlement.requestsUsed}/${entitlement.requestsLimit} requests · ${entitlement.locationsUsed}/${entitlement.locationsLimit} locations · ${money(entitlement.priceCents)}/mo</p>
-      ${config.stripe.mode === "simulator" ? `<form method="post" action="/admin/billing/simulate"><input type="hidden" name="_csrf" value="${escapeHtml(csrf)}"><label>Simulate plan</label><select name="plan">${Object.values(PLANS).map((p) => `<option value="${p.id}">${p.name} — ${money(p.priceCents)}</option>`).join("")}</select><div style="margin-top:8px"><button type="submit">Apply</button></div></form>` : `<p class="small muted">Billing is managed by Stripe in live mode.</p>`}
+      <p class="small">${escapeHtml(entitlement.plan)} · ${entitlement.requestsUsed}/${entitlement.requestsLimit} requests · ${entitlement.locationsUsed}/${entitlement.locationsLimit} locations</p>
+      ${config.stripe.mode === "simulator" ? `<form method="post" action="/admin/billing/simulate"><input type="hidden" name="_csrf" value="${escapeHtml(csrf)}"><label>Simulate plan</label><select name="plan">${Object.values(PLANS).map((p) => `<option value="${p.id}">${p.name}</option>`).join("")}</select><div style="margin-top:8px"><button type="submit">Apply</button></div></form>` : `<p class="small muted">Billing is managed by Stripe in live mode.</p>`}
       <h2>API key</h2>
       <form method="post" action="/admin/api-keys"><input type="hidden" name="_csrf" value="${escapeHtml(csrf)}"><label>Label</label><input name="label" value="production" maxlength="80"><div style="margin-top:8px"><button type="submit">Create key</button></div></form>
     `;

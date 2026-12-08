@@ -104,32 +104,29 @@ The model used $0.0286 per message, an old/assumed rate. Meta's current AU utili
 rate is $0.0113 (effective 2026-10-01). Fixed; the marketing-classification risk
 ($0.0842) is now an explicit sensitivity.
 
-**Finding 14. Break-even was presented without the plan cap.**
-1,606 requests/month is the marginal break-even at $79, but Starter caps at 300.
-The document now says the cap, not message cost, is the constraint.
-
-**Finding 15. "Margin" ignored support variance.**
-The model uses 15 minutes/business/month at $30/h. At 60 minutes, Starter margin
-falls from ~70% to ~40%. This is stated as the largest sensitivity, not hidden.
+**Finding 14. Support time was treated as a constant.**
+The model uses 15 minutes per deployment per month at $30/h. At 60 minutes,
+support cost quadruples and dominates the provider bill. The cost document now
+states support time as the largest operational assumption, not a fixed input.
 
 ## Pass 5 - Reliability
 
-**Finding 16. Attribution never fired on a location with zero reviews.**
+**Finding 15. Attribution never fired on a location with zero reviews.**
 Baseline detection used `COUNT(reviews) = 0`. A location with no reviews is
 indistinguishable from a first sync, so the first real review was treated as
 history and never attributed. Fixed: baseline is the presence of a `review_stats`
 row, which is written even when the first sync is empty.
 
-**Finding 17. A retry created a second message.**
+**Finding 16. A retry created a second message.**
 `queueDueRequests` selected requests by status; a failed send left the request
 `queued`, so the next tick queued it again. Fixed with a `NOT EXISTS` guard, and
 the request is marked `retry`. Covered by the transient/permanent failure tests.
 
-**Finding 18. Follow-up insert had a column/value mismatch.**
+**Finding 17. Follow-up insert had a column/value mismatch.**
 The follow-up `INSERT` omitted the provider value, shifting `created_at` to NULL.
 Fixed; the "one follow-up, never two" test now passes.
 
-**Finding 19. Complaint test failed with a 13-column error.**
+**Finding 18. Complaint test failed with a 13-column error.**
 The message insert had 13 columns and 12 values (missing `status` literal). Fixed.
 The failure surfaced in the full suite after the follow-up insert left a malformed
 message row; running the complaint test alone passed, which is why it was initially
@@ -137,19 +134,19 @@ misattributed.
 
 ## Pass 6 - Architecture claims
 
-**Finding 20. "Postgres is a driver swap" was false.**
+**Finding 19. "Postgres is a driver swap" was false.**
 The code uses SQLite `?` placeholders and upserts directly. discovery.md now says
 the schema shape ports, the SQL does not, and a Postgres move is a deliberate port.
 This matters because a buyer may plan on managed Postgres.
 
-**Finding 21. The sync marker was not durable.**
+**Finding 20. The sync marker was not durable.**
 The first fix used a `review_stats` row as the "has this location synced?"
 marker. Review stats expire at 90 days, so an inactive location could lose the
 marker, be treated as new on its next sync, and have the next review skipped by
 attribution. Fixed with a migration adding `locations.last_synced_at`; the marker
 now outlives stats retention.
 
-**Finding 22. The benchmark could invent a perfect lift.**
+**Finding 21. The benchmark could invent a perfect lift.**
 The first version added reviews only to treated customers, producing a 100% lift
 and p=0. The second added too many control reviews and produced a large negative
 lift. Both were artefacts. The final benchmark adds the same 5% organic rate to
@@ -163,10 +160,10 @@ manufacture significance.
 |---|---|---|
 | Will Google approve multi-tenant OAuth? | External | Without it, no sync/replies; link collection still works |
 | Is the WhatsApp template utility or marketing? | External | 7x cost difference |
-| What is real conversion and holdout lift? | Needs tenants | Pricing and ROI claims are modelled, not measured |
+| What is real conversion and holdout lift? | Needs tenants | ROI claims are modelled, not measured |
 | Does 2h beat next-morning? | Needs A/B | Default is defensible, not proven |
 | Is 5 days the best reminder interval? | Needs A/B | Default is defensible, not proven |
-| Can support stay at 15 min/business? | Needs operations | Margin depends on onboarding quality |
+| Can support stay at 15 min/business? | Needs operations | Support cost depends on onboarding quality |
 | Is a single VPS enough at 100 tenants? | Needs soak test | Current estimate, not a load test |
 
 ## Verification state after fixes

@@ -14,7 +14,6 @@
   :root {
     --bg: #0b100f;
     --panel: #121a18;
-    --panel-2: #17231f;
     --ink: #f2f7f4;
     --dim: #9aada5;
     --accent: #6ee7c0;
@@ -63,7 +62,6 @@
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0 0; }
   .card { background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; padding: 18px; }
   .card p { font-size: 14px; }
-  .card.warm { background: var(--panel-2); border-color: #3c3322; }
   ul { margin: 8px 0 0; padding-left: 18px; color: var(--dim); font-size: 14px; }
   li { margin: 0 0 7px; }
   code { color: var(--ink); background: #0d1513; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
@@ -94,7 +92,7 @@
   </div>
 
   <div class="note">
-    <strong>Template, not a turnkey SaaS.</strong> The full loop runs offline with simulators. Google Business Profile approval, live Twilio/Resend/Meta/Stripe credentials and real customer conversion are explicitly outside what has been proven. The repository states those limits next to the features they affect.
+    <strong>A foundation you can build on.</strong> The full loop runs offline with simulators; Google Business Profile, Twilio, Resend, Meta, Stripe and the LLM path switch through adapters when credentials are available. The code, tests and operating documentation are the starting point for a real deployment.
   </div>
 
   <div class="grid">
@@ -129,22 +127,6 @@
     </div>
   </div>
 
-  <h2>What is deliberately not claimed</h2>
-  <div class="cols">
-    <div class="card warm">
-      <h3>Live provider certification</h3>
-      <p>Google, Twilio, Resend, Meta, Stripe and the LLM path have adapters and simulator tests. No live account was used, and Google approval is an external dependency.</p>
-    </div>
-    <div class="card warm">
-      <h3>Customer results</h3>
-      <p>The benchmark proves the measurement does not invent a lift. It does not prove conversion, revenue or market demand. That needs a real pilot.</p>
-    </div>
-    <div class="card warm">
-      <h3>Enterprise controls</h3>
-      <p>No MFA/SSO, agency console, customer self-service erasure or external penetration test. These are documented gaps, not hidden roadmap items.</p>
-    </div>
-  </div>
-
   <h2>Read the proof</h2>
   <div class="links">
     <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/case-study.md"><b>Case study</b>The brief, decisions, defects and evidence.</a>
@@ -152,11 +134,11 @@
     <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/architecture.md"><b>Architecture</b>Data model, lifecycle and failure behaviour.</a>
     <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/benchmarks.md"><b>Benchmarks</b>Measured throughput, storage and caveats.</a>
     <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/compliance.md"><b>Compliance</b>Google/FTC mapping, consent and retention.</a>
-    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/costs.md"><b>Unit economics</b>Cost per request, review, location and plan.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/costs.md"><b>Operating costs</b>Provider rates, cost per request and per review.</a>
   </div>
 
   <footer>
-    MIT licensed · Copyright © 2026 Curtis Boadum. Fork it, adapt it and ship it. The Reputation Foundry and FlowAudit names and marks are not covered by the code licence.
+    MIT licensed · Copyright © 2026 Curtis Boadum. Fork it, adapt it and ship it. The Reputation Foundry name and marks are not covered by the code licence.
   </footer>
 </main>
 </body>

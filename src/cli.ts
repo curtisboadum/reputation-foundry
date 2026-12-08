@@ -7,7 +7,7 @@ import { createGoogleGateway, syncLocation } from "./google.ts";
 import { addLocation, createApiKey, createTenant, seedDemo } from "./onboarding.ts";
 import { tick } from "./worker.ts";
 import { costTable } from "./costs.ts";
-import { PLANS, planFor } from "./plans.ts";
+import { PLANS } from "./plans.ts";
 import { findOrCreateCustomer, recordConsent, upsertServiceEvent, createReviewRequest } from "./requests.ts";
 import type { LocationRow } from "./types.ts";
 
@@ -74,7 +74,6 @@ switch (command) {
       tenantId: tenant.id,
       locationId: location.id,
       plan,
-      priceCents: planFor(plan).priceCents,
       apiKey: key.key,
       next: `POST ${config.appUrl}/api/v1/service-events with Authorization: Bearer <apiKey>`,
     });

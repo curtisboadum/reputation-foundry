@@ -103,7 +103,7 @@ provider latency.
 
 To detect a 3-percentage-point lift from a 10% baseline (two-sided alpha 0.05,
 80% power), the required sample is approximately **1,772 service events per arm**
-(~3,544 total). At 300 requests/month for a Starter tenant, that is roughly a
+(~3,544 total). At 300 requests/month for a single-location tenant, that is roughly a
 12-month experiment if the tenant sends every eligible job; at 1,000/month it is
 about 4 months. This is why the product reports "not enough data yet" instead of
 a lift on day three, and why holdout percentage may need to be raised for small

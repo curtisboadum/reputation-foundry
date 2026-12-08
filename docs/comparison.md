@@ -1,24 +1,24 @@
 # Comparison
 
-Prices are public list prices in USD as displayed on 2026-12-08. Enterprise
-vendors hide price behind a quote; that is a finding, not a gap in the research.
-Full sources and REA evidence: [discovery.md](discovery.md).
+Public evidence read on 2026-12-08. Enterprise vendors hide packaging behind a
+quote; that is a finding, not a gap in the research. Full sources and REA
+evidence: [discovery.md](discovery.md).
 
 ## 1. What the market actually sells
 
-| Product | Public price | Strongest confirmed mechanism | Weakness / opening |
-|---|---|---|---|
-| **GatherUp** | $99/mo 1 location; $60/location/mo 2+ (annual) | Universal BCC ingestion: BCC a location address on any transactional email and a request is created; flexible delay (1-23h, 1-7d, 1-12w); 100+ review sites | Published "Ratings & Reviews Flow" routes by rating before the public review, which is gating; stale `/features` URL; heavy marketing stack with no observable product API |
-| **NiceJob** | $75-135/mo | CRM triggers on "job complete"/"invoice paid"; 1 SMS + up to 3 emails over 14 days; widgets and microsite | Reminder volume is tuned to vendor-reported volume, not recipient tolerance; no published methodology |
-| **Birdeye** | Quote only; ~$80-115/location/mo (Reputation comparable) | Broad suite: reviews, listings, messaging, AI replies | Public complaints cluster around billing and contracts: 90-day notice, 8% renewal fee, disputed charges (G2, Trustpilot) |
-| **Podium** | No public price | SMS-first conversation and payments; strong local SMB brand | Cancellation/auto-renewal complaints dominate; duplicate review requests reported by a Capterra reviewer even after a review was left |
-| **Reputation.com** | $80/location/mo Core; $115 with Pulse | Enterprise analytics and listening | Price and implementation weight for a 1-3 location business |
-| **Shout About Us** | $0.50-$3.00/location/mo + usage | Review-data API across 80+ sites, webhooks | Data only; still leaves the request engine, consent, billing and UI to build |
+| Product | Strongest confirmed mechanism | Weakness / opening |
+|---|---|---|
+| **GatherUp** | Universal BCC ingestion: BCC a location address on any transactional email and a request is created; flexible delay (1-23h, 1-7d, 1-12w); 100+ review sites | Published "Ratings & Reviews Flow" routes by rating before the public review, which is gating; stale `/features` URL; heavy marketing stack with no observable product API |
+| **NiceJob** | CRM triggers on "job complete"/"invoice paid"; 1 SMS + up to 3 emails over 14 days; widgets and microsite | Reminder volume is tuned to vendor-reported volume, not recipient tolerance; no published methodology |
+| **Birdeye** | Broad suite: reviews, listings, messaging, AI replies | Public complaints cluster around billing and contracts: 90-day notice, 8% renewal fee, disputed charges (G2, Trustpilot) |
+| **Podium** | SMS-first conversation and payments; strong local SMB brand | Cancellation/auto-renewal complaints dominate; duplicate review requests reported by a Capterra reviewer even after a review was left |
+| **Reputation.com** | Enterprise analytics and listening | Implementation weight for a 1-3 location business |
+| **Shout About Us** | Review-data API across 80+ sites, webhooks | Data only; still leaves the request engine, consent, billing and UI to build |
 
 The common pattern: the category sells a **suite** (listings, social, webchat,
 payments, surveys) and bundles review requests into it. The request mechanics are
-usually a fixed sequence with a rating branch. Pricing is opaque and contracts are
-long.
+usually a fixed sequence with a rating branch. Packaging is opaque and contracts
+are long.
 
 ## 2. Mechanism-by-mechanism
 
@@ -38,7 +38,7 @@ long.
 | Complaint SLA | Inbox/ticketing | Auto-open on 1-2 star or private negative; SLA, escalation, resolution | Failure tests |
 | Measurement | "Reviews generated", dashboards | Click-through + name match + randomised holdout with significance | Reporting tests |
 | Retention | Unclear; most keep content | 30-day purge of name/comment; 90-day stats; strict mode deletes row | Retention tests |
-| Pricing | Quote/contract, per location | Published monthly, hard caps, self-serve cancel path | Plans + billing tests |
+| Contract model | Quote/contract, per location | Per-tenant caps, month-to-month, self-serve cancel path | Billing tests |
 | Ops | Vendor-hosted, opaque | One VPS, one SQLite file, two systemd units | deploy.md |
 
 ## 3. Where this build is genuinely better
@@ -57,9 +57,9 @@ long.
 4. **Retention that matches the API terms.** 30-day content purge and a complaint
    record that never copies review text. Most tools appear to keep text forever;
    regulated buyers notice.
-5. **Unit economics.** $44 per 1,000 requests and two runtime dependencies. A
-   competitor at $80-115/location/month is 2-3x the price at one location and
-   orders of magnitude more infrastructure.
+5. **Operating cost.** $44 per 1,000 requests at the modelled channel mix, with
+   two runtime dependencies and a single VPS. The deployment stays small because
+   the value is the policy engine and the measurement, not infrastructure.
 6. **Honest scope.** No listings, social, webchat or payments. That is less
    product, but it is also less surface to break, secure and support.
 
@@ -89,12 +89,13 @@ The evidence says the review request is a **policy and timing problem**, not a
 feature-count problem. The strongest confirmed mechanisms are: trigger on a real
 transaction, ask once with a short delay, personalise, make the link one tap,
 remind once, stop on any signal, and measure against a control. Everything else
-(listings, social, payments) is adjacent revenue, not review conversion.
+(listings, social, payments) is an adjacent product, not review conversion.
 
 Building the narrow engine first gives three advantages a suite cannot copy
 quickly:
 
-- It can be sold at $79 without a contract and still carry ~70% margin.
+- It can run month-to-month without a contract, which removes the billing
+  friction buyers complain about.
 - It can pass a compliance review because the prohibited paths do not exist.
 - It can prove lift with a holdout, which is the only claim a sophisticated buyer
   should accept.

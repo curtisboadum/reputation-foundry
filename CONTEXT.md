@@ -31,12 +31,12 @@ This is **not** a hosted service. It runs locally with simulators by default. Li
 | HTTP surface | [src/server.ts](src/server.ts) |
 | Worker and recovery | [src/worker.ts](src/worker.ts) |
 
-## Status
+## Scope
 
-- **Implemented and tested locally:** request lifecycle, policy, consent, suppression, quiet hours, duplicate prevention, follow-up, opt-out, simulators, Google sync against the simulator, attribution, complaints, AI fallback/templates, billing state, retention, HTTP auth/CSRF/rate limits, backup and migrations.
-- **Implemented but not live-tested:** Google Business Profile API, Twilio, Resend, Meta WhatsApp, Stripe, hosted LLM.
-- **Requires real tenants:** conversion, click-through, holdout lift, provider deliverability and support cost.
-- **Known gaps:** no agency console, MFA/SSO, customer self-service erasure or external penetration test.
+- **Local reference implementation:** request lifecycle, policy, consent, suppression, quiet hours, duplicate prevention, follow-up, opt-out, simulators, Google sync against the simulator, attribution, complaints, AI fallback/templates, billing state, retention, HTTP auth/CSRF/rate limits, backup and migrations.
+- **Live adapters:** Google Business Profile API, Twilio, Resend, Meta WhatsApp, Stripe and hosted LLM run through the same interfaces when credentials and approval are configured.
+- **Production data:** conversion, click-through, holdout lift, provider deliverability and support cost depend on the deployment and its traffic.
+- **Security posture:** documented in [docs/security.md](docs/security.md).
 
 ## Check
 

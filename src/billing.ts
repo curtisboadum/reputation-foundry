@@ -130,7 +130,6 @@ export function entitlementSummary(db: Db, tenant: TenantRow): {
   requestsLimit: number;
   locationsUsed: number;
   locationsLimit: number;
-  priceCents: number;
 } {
   const plan = planFor(tenant.plan);
   const locations = db.prepare("SELECT COUNT(*) AS n FROM locations WHERE tenant_id = ? AND active = 1").get(tenant.id) as { n: number };
@@ -140,7 +139,6 @@ export function entitlementSummary(db: Db, tenant: TenantRow): {
     requestsLimit: monthlyRequestLimit(tenant.plan),
     locationsUsed: locations.n,
     locationsLimit: plan.locations,
-    priceCents: plan.priceCents,
   };
 }
 

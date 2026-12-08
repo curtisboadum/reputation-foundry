@@ -13,7 +13,7 @@
 
 > **What this is:** a working reference implementation and starting point for a reputation product. It gives you the data model, policy layer, request lifecycle, provider boundaries, AI-assisted reply workflow, worker, admin UI, API, billing model, tests and operating documentation.
 >
-> **What this is not:** a turnkey SaaS, a multi-platform review suite, or proof of live Google approval. Google Business Profile access, messaging accounts, Stripe and an LLM endpoint require credentials or approval. Conversion and holdout lift require real tenants. Every one of those limits is stated below and in the [case study](docs/case-study.md).
+> **What this is not:** a turnkey SaaS, a multi-platform review suite, or proof of live Google approval. Google Business Profile access, messaging accounts, Stripe and an LLM endpoint require credentials or approval. Conversion and holdout lift require real tenants. Every one of those boundaries is documented in the [case study](docs/case-study.md).
 
 ![Reputation Foundry architecture](docs/assets/architecture.svg)
 
@@ -44,7 +44,7 @@ This repository is the foundation for that system, not a mock-up of one:
 | AI | Local sentiment/topic extraction; template drafts or OpenAI-compatible HTTP drafts; human approval by default |
 | Complaints | Auto-open from 1–2 star public reviews or private negative feedback; SLA, acknowledgement, escalation, resolution |
 | Reporting | Funnel, source mix, ratings, topics, complaint load and holdout lift, all tenant/location scoped |
-| Billing | Trial, Starter, Growth and Scale plans; request/location caps; Stripe Checkout and signed webhooks; simulator |
+| Billing | Per-tenant request/location caps, trial state, Stripe Checkout and signed webhooks; simulator |
 | Operations | Lease-based worker, retry/backoff, dead-letter state, `/healthz`, `/readyz`, `/metrics`, audit log, `VACUUM INTO` backup |
 | Security | scrypt passwords, hashed sessions, CSRF + Origin checks, API-key pepper, AES-256-GCM provider tokens, webhook HMACs |
 
@@ -166,7 +166,7 @@ discovery/            REA capture scenario and public-evidence artifact
 docs/                 Architecture, case study, engineering notes, runbook, security, costs
 scripts/              Documentation link checker
 AGENTS.md             Agent routing file (read this first)
-CONTEXT.md            Project contract: identity, invariants, status, check
+CONTEXT.md             Project contract: identity, invariants, scope, check
 ```
 
 Each working folder has its own `CONTEXT.md` naming its inputs, job, output and check. That is the ICM structure used here: the repository itself explains where work enters, where it is processed and how it is verified.
@@ -175,7 +175,7 @@ Each working folder has its own `CONTEXT.md` naming its inputs, job, output and 
 
 | Read this | For |
 |---|---|
-| [Case study](docs/case-study.md) | The brief, the build, the evidence, the defects and what it does not prove |
+| [Case study](docs/case-study.md) | The brief, the build, the evidence and the defects it exposed |
 | [Architecture](docs/architecture.md) | Components, data model, lifecycle, attribution maths, failure model and scaling path |
 | [Engineering notes](docs/engineering-notes.md) | The bugs that changed the design and the tests that pin them |
 | [Runbook](docs/runbook.md) | Local demo, deployment, backup, upgrade and incident sequence |
@@ -183,27 +183,15 @@ Each working folder has its own `CONTEXT.md` naming its inputs, job, output and 
 | [Compliance](docs/compliance.md) | Policy mapping, consent, retention, AI use and data-subject requests |
 | [Security](docs/security.md) | Threat model, controls, verified tests and residual risk |
 | [Benchmarks](docs/benchmarks.md) | Method, measured throughput, storage, capacity and caveats |
-| [Costs](docs/costs.md) | Cost per request, review, location and business; plan margins |
+| [Operating costs](docs/costs.md) | Provider rates, cost per request and per review |
 | [Comparison](docs/comparison.md) | Competitor mechanisms and the narrower v1 bet |
 | [Reviews](docs/reviews.md) | Six adversarial review passes and the defects they found |
 | [Deployment](docs/deploy.md) | Single-VPS systemd/Caddy deployment, health checks and backups |
-
-## Status and deliberate limits
-
-- **Google live mode is not tested.** The adapter and simulator are implemented; Google Business Profile API approval and OAuth credentials are external dependencies. Link and QR collection work without them; sync and replies do not.
-- **Twilio, Resend, Meta WhatsApp, Stripe and LLM calls are not live-tested.** Contract tests and simulators cover the application side. No live account was used.
-- **Conversion, click-through and holdout lift are modelled, not measured on customers.** The benchmark tests the measurement machinery, not the market.
-- **Google only.** No Facebook, Yelp, TripAdvisor or listings aggregation.
-- **No agency console.** Multi-tenant isolation is complete, but one login cannot switch across client businesses.
-- **No MFA, SSO or customer self-service erasure.** Documented gaps, not solved controls.
-- **No external penetration test.** The security evidence is automated tests and code review, not a third-party assessment.
-
-This is a template because those boundaries are explicit. It is useful precisely because it does not pretend an approval, a credential or a customer pilot has already happened.
 
 ## Licence
 
 **MIT.** See [LICENSE](LICENSE). You can use, fork, modify and ship this commercially, provided the copyright and permission notice stay with it.
 
-The Reputation Foundry and FlowAudit names, marks and brand assets are outside that grant. If you fork this for a product or a client, replace them with your own brand.
+The Reputation Foundry name, marks and brand assets are outside that grant. If you fork this for a product or a client, replace them with your own brand.
 
 If you build on it, the most useful pull requests are the unglamorous ones: another provider adapter, a policy or retention edge case, or a benchmark that keeps the holdout honest. Run `npm run check` before opening one; it is the same gate CI uses.

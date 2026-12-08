@@ -277,8 +277,8 @@ customer name, business name, service and link, then set `WHATSAPP_MODE=meta`,
 `WHATSAPP_VERIFY_TOKEN`. Set the callback URL to `/webhooks/whatsapp`. Template
 category (utility vs marketing) changes the price by ~7x; confirm it in review.
 
-**Stripe.** Create products/prices for Starter, Growth and Scale, set
-`STRIPE_MODE=live`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the three
+**Stripe.** Create one product/price per paid entitlement plan, set
+`STRIPE_MODE=live`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the matching
 `STRIPE_PRICE_*` IDs. Point the webhook to
 `https://reviews.example.com/webhooks/stripe` with
 `checkout.session.completed`, `customer.subscription.updated` and
@@ -322,6 +322,6 @@ none of the current migrations do.
 | Monitoring | $0 (healthchecks + journald) |
 | **Total infrastructure** | **~$7-14** |
 
-At 20 businesses that is under $1/business/month for infrastructure; the cost
-model uses $7/month and a 20-business share ($0.35 each). Messaging dominates
-variable cost. See [costs.md](costs.md).
+At 20 deployments that is under $1 each for infrastructure; the cost model uses
+$7/month and a 20-way share ($0.35 each). Messaging dominates variable cost. See
+[costs.md](costs.md).
