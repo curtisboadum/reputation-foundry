@@ -49,7 +49,7 @@ The simplest viable system was not the smallest possible codebase. It was the sm
 | Rejected | Why |
 |---|---|
 | n8n workflow engine | A second runtime, execution history containing customer text, weak tenant isolation and no useful unit of test for the policy engine |
-| Supabase/Postgres | A managed dependency and network hop for a workload measured at 3.3 KB per request; the schema shape ports, the SQL does not, so it would be a deliberate port rather than a driver swap |
+| Supabase/Postgres | A managed dependency and network hop for a workload measured at 3.55 KB per request; the schema shape ports, the SQL does not, so it would be a deliberate port rather than a driver swap |
 | Next.js | A build pipeline and a second auth surface for server-rendered admin forms that do not need client-side routing |
 | Rating gate behind a setting | If the setting exists, the prohibited path exists. Compliance cannot depend on an operator's restraint. |
 | Auto-reply to every review | Brand risk, complaint risk and a policy expectation of authorised, accurate representation |
@@ -104,17 +104,17 @@ The build is only useful if the claims can be checked.
 
 | Claim | Evidence | Result |
 |---|---|---|
-| The core behaviour is covered | `npm test` | **60/60 pass** across 9 suites |
+| The core behaviour is covered | `npm test` | **67/67 pass** across 8 suites |
 | The code is type-safe | `npm run typecheck` | Strict `tsc --noEmit` passes |
 | Runtime dependencies are clean | `npm audit --omit=dev` | **0 vulnerabilities** on 2026-12-08 |
-| The request path is fast | `npm run bench` | 3,000 requests in ~1.5 s, **~2,000/s** |
-| The worker is fast in memory | benchmark | 2,688–2,758 messages, **~2,900–3,140/s** |
-| Sync is bounded | benchmark | 147–150 reviews attributed and drafted in **~2.3 s** |
-| Storage is small | benchmark | **9.41 MB**, **~3.3 KB/request** |
+| The request path is fast | `npm run bench` | 3,000 requests in ~1.7 s, **~1,700/s** |
+| The worker is fast in memory | benchmark | 2,718 messages, **~2,700/s** |
+| Sync is bounded | benchmark | 149 reviews attributed and drafted in **~2.5 s** |
+| Storage is small | benchmark | **10.17 MB**, **~3.55 KB/request** |
 | Reporting is not the bottleneck | benchmark | **4 ms** summary over 30 days |
-| The measurement is not rigged | equal organic rates | latest **+0.21 pp, p = 0.87**; never a fabricated win |
-| HTTP actually works | local live smoke | login, dashboard, tick, redirect, feedback, unsubscribe |
-| The database survives change | migration + backup smoke | v1→v2 applied; `VACUUM INTO` snapshot restored |
+| The measurement is not rigged | equal organic rates | latest **0.00 pp, p = 0.9986**; earlier **+0.21 pp, p = 0.87**; never a fabricated win |
+| Local HTTP and worker actually work | live smoke | login, dashboard, tick, redirect, feedback, unsubscribe |
+| The database survives change | migration + backup smoke | current migrations applied; `VACUUM INTO` snapshot restored with 1 tenant and 3 requests |
 
 The benchmark is deliberately synthetic. It excludes provider latency, carrier deliverability and a shared-vCPU VPS. Its purpose is to test the application's throughput and the honesty of the holdout, not to predict production traffic. Details and caveats: [benchmarks.md](benchmarks.md).
 

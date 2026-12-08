@@ -76,9 +76,10 @@ test("linter blocks incentives, rating influence, conditional asks and pressure"
   }
 });
 
-test("linter requires links and an opt-out on SMS", () => {
+test("linter requires links and an opt-out on SMS and WhatsApp", () => {
   assert.ok(lintOutbound("Thanks for choosing Acme. Reply STOP to opt out.", "sms").includes("missing_review_link"));
   assert.ok(lintOutbound("Thanks for choosing Acme https://example.com/r/abc", "sms").includes("missing_opt_out"));
+  assert.ok(lintOutbound("Thanks for choosing Acme https://example.com/r/abc", "whatsapp").includes("missing_opt_out"));
 });
 
 test("linter refuses an email without an unsubscribe line", () => {

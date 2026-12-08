@@ -104,6 +104,20 @@ CREATE TABLE IF NOT EXISTS consents (
   UNIQUE(tenant_id, customer_id, channel)
 );
 
+CREATE TABLE IF NOT EXISTS consent_events (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  status TEXT NOT NULL,
+  basis TEXT NOT NULL,
+  source TEXT NOT NULL,
+  captured_at TEXT NOT NULL,
+  ip_hash TEXT,
+  text_version TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_consent_events_customer ON consent_events(tenant_id, customer_id, channel, captured_at);
+
 CREATE TABLE IF NOT EXISTS suppressions (
   id TEXT PRIMARY KEY,
   scope TEXT NOT NULL,
@@ -222,6 +236,13 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE INDEX IF NOT EXISTS idx_reviews_location ON reviews(location_id, google_create_time);
 CREATE INDEX IF NOT EXISTS idx_reviews_tenant ON reviews(tenant_id, first_seen_at);
 
+CREATE TABLE IF NOT EXISTS review_tombstones (
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  google_review_id TEXT NOT NULL,
+  purged_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, google_review_id)
+);
+
 CREATE TABLE IF NOT EXISTS review_stats (
   location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
   tenant_id TEXT NOT NULL,
@@ -311,6 +332,33 @@ const MIGRATIONS: { version: number; sql: string }[] = [
   // whose stats had been retention-purged could be mistaken for a new location
   // and have its next review skipped by attribution.
   { version: 2, sql: "ALTER TABLE locations ADD COLUMN last_synced_at TEXT;" },
+  // Consent history is separate from the current-state row, and strict
+  // retention needs a non-content tombstone so a later sync cannot re-import
+  // the review it just deleted.
+  {
+    version: 3,
+    sql: `
+      CREATE TABLE IF NOT EXISTS consent_events (
+        id TEXT PRIMARY KEY,
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+        channel TEXT NOT NULL,
+        status TEXT NOT NULL,
+        basis TEXT NOT NULL,
+        source TEXT NOT NULL,
+        captured_at TEXT NOT NULL,
+        ip_hash TEXT,
+        text_version TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_consent_events_customer ON consent_events(tenant_id, customer_id, channel, captured_at);
+      CREATE TABLE IF NOT EXISTS review_tombstones (
+        tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+        google_review_id TEXT NOT NULL,
+        purged_at TEXT NOT NULL,
+        PRIMARY KEY (tenant_id, google_review_id)
+      );
+    `,
+  },
 ];
 
 export function openDb(path: string): Db {

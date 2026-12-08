@@ -6,7 +6,7 @@ no managed database and no build step are required.
 
 Target: 2 vCPU / 2 GB RAM / 40 GB SSD, Ubuntu 24.04 or Debian 12, Node 24+.
 That is enough for roughly 100 businesses and 10,000 requests/month based on the
-measured 3.3 KB/request and ~2,900 sends/s.
+measured 3.55 KB/request and ~2,700 sends/s.
 
 ## 1. Install
 
@@ -277,9 +277,9 @@ customer name, business name, service and link, then set `WHATSAPP_MODE=meta`,
 `WHATSAPP_VERIFY_TOKEN`. Set the callback URL to `/webhooks/whatsapp`. Template
 category (utility vs marketing) changes the price by ~7x; confirm it in review.
 
-**Stripe.** Create one product/price per paid entitlement plan, set
-`STRIPE_MODE=live`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the matching
-`STRIPE_PRICE_*` IDs. Point the webhook to
+**Stripe.** Create one product/price for the paid entitlement, set
+`STRIPE_MODE=live`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and
+`STRIPE_PRICE_PAID`. Point the webhook to
 `https://reviews.example.com/webhooks/stripe` with
 `checkout.session.completed`, `customer.subscription.updated` and
 `customer.subscription.deleted`. Live mode rejects unsigned events.

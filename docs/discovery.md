@@ -62,7 +62,7 @@ performance, and that stored Content must be held **temporarily for no more than
 - review text and reviewer name live in a short-lived cache (`GOOGLE_CONTENT_RETENTION_DAYS`, default 30);
 - after that, a purge job nulls them and keeps only the Google review ID, star rating, timestamps and our own reply record;
 - reporting uses counts and our own request/click events, not a hoard of review text;
-- re-fetch on demand before drafting a reply if the cached copy has been purged;
+- do not repopulate a purged row; a purged review is read-only locally and must be handled in Google;
 - a `strict_content_retention` mode deletes the rating too, for operators who read the clause maximally.
 
 This is stricter than what most competitors appear to do, and it is a sales
@@ -155,7 +155,8 @@ says "this review came from request X".
    two-proportion test. This is the only causally valid number, and the product
    reports it by default.
 
-Anything else is reported as `cohort_estimate` and labelled as an estimate.
+Reviews that do not name-match are reported as unattributed. Click-through is a
+separate exact signal; the randomised holdout remains the causal measure.
 
 ---
 
@@ -337,8 +338,8 @@ because a half-working channel is worse than no channel.
    asked repeatedly after already reviewing. Unique constraints and a cooldown
    solve it structurally.
 5. **Google's 30-day rule handled properly.** Most tools appear to keep review
-   text forever. A purge job plus re-fetch is boring, correct, and sells to
-   regulated buyers.
+   text forever. A purge job plus a non-content tombstone is boring, correct, and
+   sells to regulated buyers.
 6. **WhatsApp-first for AU/UK/SEA.** Email + SMS is the default in US tools;
    WhatsApp is how many local businesses actually talk to customers.
 

@@ -1,8 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addCustomer, addJob, insertReview, makeFixture } from "./helpers.ts";
+import { addCustomer, addJob, insertReview, makeFixture, secondTenant } from "./helpers.ts";
 import { tick } from "../src/worker.ts";
-import { markClicked, optOut } from "../src/requests.ts";
+import {
+  createReviewRequest,
+  findOrCreateCustomer,
+  markClicked,
+  optOut,
+  recordConsent,
+  upsertServiceEvent,
+} from "../src/requests.ts";
+import { attributeReview } from "../src/google.ts";
 import type { MessageRow, RequestRow, ReviewRow } from "../src/types.ts";
 
 test("a completed job becomes one request, one message, a click and an attributed review", async () => {
@@ -109,6 +117,61 @@ test("STOP withdraws consent, cancels open requests and blocks future asks", asy
   assert.equal(again.requestId, null);
   assert.ok(again.blockers.includes("suppressed"));
   assert.ok(again.blockers.includes("no_consent"));
+
+  const history = f.db
+    .prepare("SELECT COUNT(*) AS n FROM consent_events WHERE tenant_id = ? AND customer_id = ?")
+    .get(f.tenant.id, customer.id) as { n: number };
+  assert.equal(history.n, 2, "grant and withdrawal must both be preserved");
+});
+
+test("opt-out suppresses an address across tenants", () => {
+  const f = makeFixture();
+  const customer = addCustomer(f, { name: "Global Opt Out", phone: "0418 111 222" });
+  optOut(f.db, f.tenant.id, "sms", customer.phone!, "inbound_stop");
+
+  const other = secondTenant(f.db, f.config);
+  const otherCustomer = findOrCreateCustomer(f.db, other.tenant.id, {
+    name: "Global Opt Out",
+    phone: customer.phone,
+  });
+  recordConsent(f.db, other.tenant.id, otherCustomer.id, {
+    channel: "sms",
+    status: "granted",
+    basis: "express",
+    source: "test",
+  });
+  const event = upsertServiceEvent(f.db, other.tenant.id, {
+    locationId: other.location.id,
+    customerId: otherCustomer.id,
+    externalId: "other-tenant-job",
+    completedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    serviceType: "blocked drain",
+  }).event;
+  const result = createReviewRequest(f.db, f.config, {
+    tenantId: other.tenant.id,
+    locationId: other.location.id,
+    customerId: otherCustomer.id,
+    serviceEventId: event.id,
+  });
+  assert.equal(result.created, false);
+  assert.ok(result.blockers.includes("suppressed"), result.blockers.join(","));
+});
+
+test("a review outside the 14-day attribution window is not name-matched", () => {
+  const f = makeFixture();
+  const customer = addCustomer(f, { name: "Sarah Mitchell", phone: "0412 345 678" });
+  const job = addJob(f, customer, { externalId: "old-attribution" });
+  const old = new Date(Date.now() - 20 * 86_400_000).toISOString();
+  f.db
+    .prepare("UPDATE requests SET status = 'sent', sent_at = ?, created_at = ?, expires_at = ? WHERE id = ?")
+    .run(old, old, new Date(Date.now() + 10 * 86_400_000).toISOString(), job.requestId);
+  const reviewId = insertReview(f, { name: "Sarah Mitchell", rating: 5, createTime: new Date().toISOString() });
+  const review = f.db.prepare("SELECT * FROM reviews WHERE id = ?").get(reviewId) as ReviewRow;
+  assert.equal(attributeReview(f.db, review, f.location), false);
+  const after = f.db.prepare("SELECT attribution_request_id FROM reviews WHERE id = ?").get(reviewId) as {
+    attribution_request_id: string | null;
+  };
+  assert.equal(after.attribution_request_id, null);
 });
 
 test("a 2-star review opens a complaint and a private negative creates one too", async () => {

@@ -1,40 +1,40 @@
 {
-  "measuredAt": "2026-12-08T10:29:12.573Z",
+  "measuredAt": "2026-12-08T12:12:09.359Z",
   "requests": 3000,
   "create": {
-    "totalMs": 1423,
-    "perSecond": 2108,
-    "perRequestMs": 0.474
+    "totalMs": 1753,
+    "perSecond": 1712,
+    "perRequestMs": 0.584
   },
   "send": {
-    "totalSent": 2688,
-    "ticks": 28,
-    "tickP50Ms": 30.7,
-    "tickP95Ms": 37.5,
-    "perSecond": 3134
+    "totalSent": 2718,
+    "ticks": 29,
+    "tickP50Ms": 35.5,
+    "tickP95Ms": 45.9,
+    "perSecond": 2671
   },
   "click": {
     "total": 900,
-    "perSecond": 9869
+    "perSecond": 9097
   },
   "sync": {
-    "ms": 2280,
-    "newReviews": 150,
-    "attributed": 150
+    "ms": 2487,
+    "newReviews": 149,
+    "attributed": 149
   },
   "report": {
     "ms": 4,
-    "sent": 2688,
-    "clickThrough": 0.3348,
-    "treatedRate": 0.0502,
-    "controlRate": 0.0481,
-    "lift": 0.0021,
-    "pValue": 0.8692
+    "sent": 2718,
+    "clickThrough": 0.3311,
+    "treatedRate": 0.0497,
+    "controlRate": 0.0496,
+    "lift": 0,
+    "pValue": 0.9986
   },
   "storage": {
-    "bytes": 9863168,
-    "bytesPerRequest": 3288,
-    "megabytes": 9.41
+    "bytes": 10661888,
+    "bytesPerRequest": 3554,
+    "megabytes": 10.17
   },
   "environment": {
     "node": "v26.13.1",

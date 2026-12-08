@@ -254,7 +254,7 @@ export class MetaWhatsAppTransport implements Transport {
         to: message.to,
         type: "template",
         template: {
-          name: message.template ?? this.config.whatsapp.template,
+          name: this.config.whatsapp.template,
           language: { code: "en" },
           components: [
             {

@@ -32,7 +32,7 @@ test("checkout completion upgrades a tenant and the same event is ignored twice"
         client_reference_id: f.tenant.id,
         customer: "cus_123",
         subscription: "sub_123",
-        metadata: { plan: "growth" },
+        metadata: { plan: "paid" },
       },
     },
   };
@@ -40,22 +40,23 @@ test("checkout completion upgrades a tenant and the same event is ignored twice"
   assert.equal(first.handled, true);
   assert.equal(first.duplicate, false);
   let tenant = f.db.prepare("SELECT * FROM tenants WHERE id = ?").get(f.tenant.id) as TenantRow;
-  assert.equal(tenant.plan, "growth");
+  assert.equal(tenant.plan, "paid");
   assert.equal(tenant.status, "active");
 
-  f.db.prepare("UPDATE tenants SET plan = 'starter' WHERE id = ?").run(f.tenant.id);
+  f.db.prepare("UPDATE tenants SET plan = 'trial' WHERE id = ?").run(f.tenant.id);
   const second = handleStripeEvent(f.db, event);
   assert.equal(second.duplicate, true);
   tenant = f.db.prepare("SELECT * FROM tenants WHERE id = ?").get(f.tenant.id) as TenantRow;
-  assert.equal(tenant.plan, "starter", "duplicate must not re-apply the upgrade");
+  assert.equal(tenant.plan, "trial", "duplicate must not re-apply the upgrade");
 });
 
 test("payment failure gives a seven-day grace, then blocks sending", () => {
   const f = makeFixture();
+  f.db.prepare("UPDATE tenants SET stripe_customer_id = 'cus_grace' WHERE id = ?").run(f.tenant.id);
   handleStripeEvent(f.db, {
     id: "evt_fail_1",
     type: "invoice.payment_failed",
-    data: { object: { client_reference_id: f.tenant.id } },
+    data: { object: { customer: "cus_grace" } },
   });
   const tenant = f.db.prepare("SELECT * FROM tenants WHERE id = ?").get(f.tenant.id) as TenantRow;
   assert.equal(tenant.status, "past_due");

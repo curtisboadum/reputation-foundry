@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const SKIP = new Set(["node_modules", ".git", "data", "coverage"]);
+const SKIP = new Set(["node_modules", ".git", "data", "coverage", "review"]);
 const MARKDOWN = /!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const HTML = /(?:href|src)="([^"]+)"/g;
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;

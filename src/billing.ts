@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import type { Db } from "./db.ts";
 import { audit } from "./db.ts";
 import type { Config } from "./config.ts";
-import { monthlyRequestLimit, planFor } from "./plans.ts";
+import { monthlyRequestLimit, planFor, PLANS } from "./plans.ts";
 import { nowIso, token } from "./util.ts";
 import type { TenantRow } from "./types.ts";
 
@@ -41,6 +41,21 @@ function unix(value: unknown): string | null {
   return typeof value === "number" ? new Date(value * 1000).toISOString() : null;
 }
 
+function tenantForObject(db: Db, object: Record<string, unknown>): TenantRow | null {
+  const tenantId = str(object.client_reference_id) ?? str(object.metadata && (object.metadata as Record<string, unknown>).tenant_id);
+  if (tenantId) {
+    const byId = db.prepare("SELECT * FROM tenants WHERE id = ?").get(tenantId) as TenantRow | undefined;
+    if (byId) return byId;
+  }
+  const customer = str(object.customer);
+  if (!customer) return null;
+  return (db.prepare("SELECT * FROM tenants WHERE stripe_customer_id = ?").get(customer) as TenantRow | undefined) ?? null;
+}
+
+function acceptedPlan(raw: string | null, fallback: string): string {
+  return raw && PLANS[raw] ? raw : fallback;
+}
+
 export function handleStripeEvent(db: Db, event: StripeEvent): { handled: boolean; duplicate: boolean } {
   const duplicate = db
     .prepare("SELECT 1 AS hit FROM webhook_events WHERE provider = 'stripe' AND event_id = ?")
@@ -55,13 +70,10 @@ export function handleStripeEvent(db: Db, event: StripeEvent): { handled: boolea
   );
 
   const object = event.data.object;
-  const tenantId = str(object.client_reference_id) ?? str(object.metadata && (object.metadata as Record<string, unknown>).tenant_id);
-  const tenant = tenantId
-    ? (db.prepare("SELECT * FROM tenants WHERE id = ?").get(tenantId) as TenantRow | undefined)
-    : null;
+  const tenant = tenantForObject(db, object);
 
   if (event.type === "checkout.session.completed" && tenant) {
-    const plan = str((object.metadata as Record<string, unknown> | undefined)?.plan) ?? tenant.plan;
+    const plan = acceptedPlan(str((object.metadata as Record<string, unknown> | undefined)?.plan), tenant.plan);
     db.prepare(
       "UPDATE tenants SET plan = ?, status = 'active', stripe_customer_id = ?, stripe_subscription_id = ?, current_period_start = ?, grace_until = NULL WHERE id = ?",
     ).run(plan, str(object.customer), str(object.subscription), nowIso(), tenant.id);
@@ -70,14 +82,10 @@ export function handleStripeEvent(db: Db, event: StripeEvent): { handled: boolea
   }
 
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
-    const subscriptionTenant =
-      tenant ??
-      (str(object.customer)
-        ? (db.prepare("SELECT * FROM tenants WHERE stripe_customer_id = ?").get(str(object.customer)) as TenantRow | undefined)
-        : null);
+    const subscriptionTenant = tenant;
     if (!subscriptionTenant) return { handled: false, duplicate: false };
     const status = event.type.endsWith("deleted") ? "cancelled" : str(object.status) ?? "active";
-    const plan = str((object.metadata as Record<string, unknown> | undefined)?.plan) ?? subscriptionTenant.plan;
+    const plan = acceptedPlan(str((object.metadata as Record<string, unknown> | undefined)?.plan), subscriptionTenant.plan);
     db.prepare(
       "UPDATE tenants SET status = ?, plan = ?, stripe_subscription_id = ?, current_period_start = COALESCE(?, current_period_start) WHERE id = ?",
     ).run(status, plan, str(object.id), unix(object.current_period_start), subscriptionTenant.id);
@@ -109,9 +117,6 @@ export function tenantCanSend(tenant: TenantRow, now = new Date()): { ok: boolea
   if (tenant.status === "past_due") {
     if (tenant.grace_until && Date.parse(tenant.grace_until) > now.getTime()) return { ok: true, reason: "grace" };
     return { ok: false, reason: "payment_overdue" };
-  }
-  if (tenant.status === "past_due" && tenant.grace_until && Date.parse(tenant.grace_until) > now.getTime()) {
-    return { ok: true, reason: "grace" };
   }
   return { ok: false, reason: tenant.status };
 }
@@ -146,6 +151,7 @@ export async function createCheckoutSession(config: Config, tenant: TenantRow, p
   if (config.stripe.mode !== "live") {
     throw new Error("stripe_simulator_mode: use /api/v1/billing/simulate in development");
   }
+  if (!PLANS[planId]) throw new Error("unknown_plan");
   const price = config.stripe.prices[planId];
   if (!price) throw new Error("stripe_price_not_configured");
   const body = new URLSearchParams({

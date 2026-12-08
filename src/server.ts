@@ -34,7 +34,7 @@ import {
 } from "./requests.ts";
 import { createComplaint, acknowledgeComplaint, resolveComplaint } from "./complaints.ts";
 import { draftReply, scoreSentiment } from "./ai.ts";
-import { tenantSettings } from "./policy.ts";
+import { classifyInbound, tenantSettings } from "./policy.ts";
 import { PLANS } from "./plans.ts";
 import { summary } from "./reporting.ts";
 import { entitlementSummary, handleStripeEvent, tenantCanSend, verifyStripeSignature } from "./billing.ts";
@@ -238,6 +238,10 @@ function createSession(db: Db, tenantId: string, userId: string): { token: strin
     "INSERT INTO sessions (id, user_id, tenant_id, token_hash, csrf_token, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
   ).run(id, userId, tenantId, sha256(value), csrf, addDays(nowIso(), 7), nowIso());
   return { token: value, csrf, id };
+}
+
+function assertWriter(auth: Auth): void {
+  if (auth.role === "viewer") throw new HttpError(403, "read_only_role");
 }
 
 /* ------------------------------------------------------------------ UI shell */
@@ -651,7 +655,7 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
           <div><label>Sender name</label><input name="senderName" value="${escapeHtml(settings.senderName)}" maxlength="80"></div>
           <div><label>Signature</label><input name="signature" value="${escapeHtml(settings.signature)}" maxlength="200"></div>
         </div>
-        <label><input type="checkbox" name="autoPublishReplies" ${settings.autoPublishReplies ? "checked" : ""} style="width:auto"> Auto-publish replies that pass the policy linter and are 4★+ with no open complaint (consent recorded at save)</label>
+        <label><input type="checkbox" name="autoPublishReplies" ${settings.autoPublishReplies ? "checked" : ""} style="width:auto"> Auto-publish replies that pass the policy linter and are 4★+ with no open complaint (the change is audit-logged)</label>
         <label><input type="checkbox" name="allowEmailExistingCustomer" ${settings.allowEmailExistingCustomer ? "checked" : ""} style="width:auto"> Allow email to existing customers without an explicit marketing opt-in (jurisdiction-dependent)</label>
         <div style="margin-top:12px"><button type="submit">Save settings</button></div>
       </form>
@@ -814,6 +818,7 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
   /* ------------------------------------------------------------- OAuth */
   add("GET", "/oauth/google/start", async (ctx) => {
     const auth = requireAuth(ctx);
+    assertWriter(auth);
     const locationId = ctx.url.searchParams.get("locationId") ?? "";
     if (!locationId) throw new HttpError(400, "location_required");
     locationOf(auth, locationId);
@@ -826,6 +831,7 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
 
   add("GET", "/oauth/google/callback", async (ctx) => {
     const auth = requireAuth(ctx);
+    assertWriter(auth);
     const code = ctx.url.searchParams.get("code") ?? "";
     const state = ctx.url.searchParams.get("state") ?? "";
     const [encoded, signature] = state.split(".");
@@ -886,6 +892,7 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
   add("GET", "/oauth/google/simulate", async (ctx) => {
     if (config.env === "production") throw new HttpError(403, "simulator_disabled");
     const auth = requireAuth(ctx);
+    assertWriter(auth);
     const locationId = ctx.url.searchParams.get("locationId") ?? "";
     locationOf(auth, locationId);
     saveGoogleCredential(db, config, {
@@ -1123,6 +1130,8 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
       tenant,
       locations: db.prepare("SELECT * FROM locations WHERE tenant_id = ?").all(tenant.id),
       customers: db.prepare("SELECT * FROM customers WHERE tenant_id = ?").all(tenant.id),
+      consents: db.prepare("SELECT * FROM consents WHERE tenant_id = ?").all(tenant.id),
+      consentEvents: db.prepare("SELECT * FROM consent_events WHERE tenant_id = ?").all(tenant.id),
       requests: db.prepare("SELECT * FROM requests WHERE tenant_id = ?").all(tenant.id),
       reviews: db.prepare("SELECT * FROM reviews WHERE tenant_id = ?").all(tenant.id),
       complaints: db.prepare("SELECT * FROM complaints WHERE tenant_id = ?").all(tenant.id),
@@ -1158,9 +1167,9 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
     verifyTwilio(ctx, params);
     const from = params.From ?? "";
     const body = params.Body ?? "";
-    if (from && body) {
+    if (from && body && classifyInbound(body) === "stop") {
       for (const tenantId of tenantsForAddress(db, "sms", from)) {
-        if (body.trim().toUpperCase() === "STOP") optOut(db, tenantId, "sms", from, "inbound_stop");
+        optOut(db, tenantId, "sms", from, "inbound_stop");
       }
     }
     send(ctx.res, 200, "text/xml", "<Response></Response>");
@@ -1228,7 +1237,7 @@ export function buildServer(deps: WorkerDeps, options: { startWorker?: boolean }
         for (const message of change.value?.messages ?? []) {
           const from = message.from ? `+${message.from}` : "";
           const text = message.text?.body ?? "";
-          if (from && text.trim().toUpperCase() === "STOP") {
+          if (from && classifyInbound(text) === "stop") {
             for (const tenantId of tenantsForAddress(db, "sms", from)) optOut(db, tenantId, "whatsapp", from, "inbound_stop");
           }
         }

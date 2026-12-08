@@ -70,7 +70,7 @@ The same review found that session writes checked the CSRF token but not the req
 
 The first benchmark added reviews only to the treated arm. It reported a 100% lift and p=0. The second added too many control reviews and reported a large negative lift. Both were artefacts of the generator, not measurements.
 
-The final benchmark adds the same 5% organic review rate to both arms. It reports a null result (latest run +0.21 pp, p=0.87; earlier run −0.06 pp, p=0.965), which is exactly what a working measurement should do when there is no effect.
+The final benchmark adds the same 5% organic review rate to both arms. It reports a null result (latest run 0.00 pp, p=0.9986; earlier runs include +0.21 pp, p=0.87 and −0.06 pp, p=0.965), which is exactly what a working measurement should do when there is no effect.
 
 **Rule:** test the measurement with a known null before trusting it with a real effect.
 

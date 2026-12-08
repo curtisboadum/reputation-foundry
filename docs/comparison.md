@@ -38,7 +38,7 @@ are long.
 | Complaint SLA | Inbox/ticketing | Auto-open on 1-2 star or private negative; SLA, escalation, resolution | Failure tests |
 | Measurement | "Reviews generated", dashboards | Click-through + name match + randomised holdout with significance | Reporting tests |
 | Retention | Unclear; most keep content | 30-day purge of name/comment; 90-day stats; strict mode deletes row | Retention tests |
-| Contract model | Quote/contract, per location | Per-tenant caps, month-to-month, self-serve cancel path | Billing tests |
+| Contract model | Quote/contract, per location | Per-tenant caps; Stripe Checkout and webhooks; no in-app subscription portal | Billing tests |
 | Ops | Vendor-hosted, opaque | One VPS, one SQLite file, two systemd units | deploy.md |
 
 ## 3. Where this build is genuinely better

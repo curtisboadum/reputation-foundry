@@ -119,9 +119,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       secretKey: env.STRIPE_SECRET_KEY || "",
       webhookSecret: env.STRIPE_WEBHOOK_SECRET || "",
       prices: {
-        starter: env.STRIPE_PRICE_STARTER || "",
-        growth: env.STRIPE_PRICE_GROWTH || "",
-        scale: env.STRIPE_PRICE_SCALE || "",
+        paid: env.STRIPE_PRICE_PAID || "",
       },
     },
     llm: {

@@ -37,8 +37,9 @@ the template, but cannot disable the prohibitions through tenant settings.
 ## 3. Consent model
 
 Consent is recorded per channel with status, basis, source, IP hash and the
-version of the text shown. It is append-only; a later denial adds a row rather
-than editing history.
+version of the text shown. The `consents` row holds the current state for fast
+checks; every change is also appended to `consent_events`, so a later denial does
+not erase the grant history.
 
 | Channel | Basis | Capture | Opt-out |
 |---|---|---|---|
@@ -95,9 +96,12 @@ demand. `STRICT_CONTENT_RETENTION=true` deletes the row instead of nulling the
 fields; a fabricated neutral rating would be worse than deletion.
 
 **Why 30 days:** Google's API terms restrict how long review content may be
-cached. Thirty days is the conservative interpretation used here. The product
-re-fetches from Google after the purge, so the review is not lost to the customer
-- it is simply not retained by us. `review_stats` keeps non-content aggregates.
+cached. Thirty days is the conservative interpretation used here. The local copy
+is purged; Google remains the system of record, and a later sync does not
+repopulate a purged row. A purged review can still be read in Google, but it
+cannot be drafted from the local copy. `review_stats` keeps non-content
+aggregates. Strict mode writes a non-content tombstone before deleting the row,
+so the next poll cannot re-import it.
 
 ## 6. Attribution honesty
 
@@ -129,9 +133,9 @@ the data cannot support is a misleading representation to buyers.
 
 | Request | Implemented path |
 |---|---|
-| Access / portability | `GET /api/v1/export` returns the tenant's structured data; a customer-level export is a manual query |
+| Access / portability | `GET /api/v1/export` returns the tenant's structured data, including consent events; a customer-level export is a manual query |
 | Erasure | Opt-out suppresses future contact; `POST /api/v1/retention/purge` removes Google content; full customer deletion is currently a manual database operation |
-| Correction | Admin UI edits customer name/contact; consent history is append-only |
+| Correction | Admin UI edits customer name/contact; `consent_events` history is append-only |
 | Objection to marketing | `/u/:token`, STOP, or API opt-out; takes effect before the next send |
 
 The missing self-service customer deletion endpoint is a real gap for a scaled

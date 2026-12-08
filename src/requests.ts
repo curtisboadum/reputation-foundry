@@ -38,6 +38,8 @@ export type CreateRequestResult = {
   request: RequestRow | null;
 };
 
+export const ATTRIBUTION_WINDOW_DAYS = 14;
+
 function row<T>(value: unknown): T | null {
   return (value as T | undefined) ?? null;
 }
@@ -122,6 +124,21 @@ export function recordConsent(
        captured_at = excluded.captured_at, ip_hash = excluded.ip_hash, text_version = excluded.text_version`,
   ).run(
     `con_${randomToken(9)}`,
+    tenantId,
+    customerId,
+    input.channel,
+    input.status,
+    input.basis,
+    input.source,
+    at,
+    input.ipHash ?? null,
+    input.textVersion ?? null,
+  );
+  db.prepare(
+    `INSERT INTO consent_events (id, tenant_id, customer_id, channel, status, basis, source, captured_at, ip_hash, text_version)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    `cev_${randomToken(9)}`,
     tenantId,
     customerId,
     input.channel,
@@ -326,7 +343,7 @@ export function createReviewRequest(db: Db, config: Config, input: CreateRequest
     status,
     decision.scheduledAt,
     addDays(decision.scheduledAt ?? now.toISOString(), 30),
-    decision.holdout ? 14 : 14,
+    ATTRIBUTION_WINDOW_DAYS,
     decision.holdout ? 1 : 0,
     JSON.stringify(decision.blockers),
     nowIso(),
@@ -493,13 +510,21 @@ export async function sendQueuedMessages(
     );
     const attempts = message.attempts + 1;
 
+    const serviceEvent = row<ServiceEventRow>(
+      db.prepare("SELECT * FROM service_events WHERE id = ? AND tenant_id = ?").get(request.service_event_id, tenant.id),
+    );
     const outbound: OutboundMessage = {
       to: message.recipient,
       channel: message.channel as "sms" | "email" | "whatsapp",
       body: message.body,
       subject: message.subject ?? (message.channel === "email" ? "A quick question about your service" : undefined),
       template: message.template,
-      templateParams: [displayFirstName(getCustomer(db, tenant.id, request.customer_id)?.name ?? ""), tenant.name, `${config.appUrl}/r/${request.token}`],
+      templateParams: [
+        displayFirstName(getCustomer(db, tenant.id, request.customer_id)?.name ?? ""),
+        tenant.name,
+        serviceEvent?.service_type?.trim() || "service",
+        `${config.appUrl}/r/${request.token}`,
+      ],
     };
 
     try {
@@ -685,26 +710,33 @@ export function optOut(
   address: string,
   reason: string,
 ): { requests: number } {
-  suppress(db, tenantId, channel, address, reason, "tenant");
-  const customers = db
-    .prepare(
-      `SELECT * FROM customers WHERE tenant_id = ? AND (${channel === "email" ? "email" : "phone"} = ?)`,
-    )
-    .all(tenantId, address) as CustomerRow[];
+  // An opt-out is global by address, not tenant-scoped. Otherwise a customer
+  // who stops one business can be messaged by the next tenant on the instance.
+  suppress(db, tenantId, channel, address, reason, "global");
+  const normalised = channel === "email" ? normaliseEmail(address) : normalisePhone(address);
+  const tenantIds = new Set<string>([tenantId, ...tenantsForAddress(db, channel, address)]);
   let cancelled = 0;
-  for (const customer of customers) {
-    db.prepare(
-      "UPDATE consents SET status = 'withdrawn', captured_at = ?, source = 'opt_out' WHERE tenant_id = ? AND customer_id = ? AND channel = ?",
-    ).run(nowIso(), tenantId, customer.id, channel);
-    const open = db
-      .prepare("SELECT id FROM requests WHERE tenant_id = ? AND customer_id = ? AND status IN ('scheduled','queued','sent','clicked')")
-      .all(tenantId, customer.id) as { id: string }[];
-    for (const request of open) {
-      cancelRequest(db, request.id, "opted_out", reason);
-      cancelled += 1;
+  for (const id of tenantIds) {
+    const customers = db
+      .prepare(`SELECT * FROM customers WHERE tenant_id = ? AND (${channel === "email" ? "email" : "phone"} = ?)`)
+      .all(id, normalised ?? address) as CustomerRow[];
+    for (const customer of customers) {
+      recordConsent(db, id, customer.id, {
+        channel,
+        status: "withdrawn",
+        basis: "opt_out",
+        source: "opt_out",
+      });
+      const open = db
+        .prepare("SELECT id FROM requests WHERE tenant_id = ? AND customer_id = ? AND status IN ('scheduled','queued','sent','clicked')")
+        .all(id, customer.id) as { id: string }[];
+      for (const request of open) {
+        cancelRequest(db, request.id, "opted_out", reason);
+        cancelled += 1;
+      }
     }
+    audit(db, id, "customer", "opt_out", "address", addressHash(channel, address), { channel, reason });
   }
-  audit(db, tenantId, "customer", "opt_out", "address", addressHash(channel, address), { channel, reason });
   return { requests: cancelled };
 }
 

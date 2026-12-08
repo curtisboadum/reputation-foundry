@@ -63,8 +63,8 @@ gives a clean place to hold the lease and to run retention jobs.
 
 ### Why SQLite
 
-The data volume is small: 3,000 requests produced a 9.5 MB database including
-messages, audit rows and reviews (3.3 KB/request). SQLite in WAL mode handles
+The data volume is small: 3,000 requests produced a 10.2 MB database including
+messages, audit rows, consent history and reviews (3.55 KB/request). SQLite in WAL mode handles
 this workload on one node, backs up by copying one file, and removes a managed
 database bill. The trade-off is a single writer and no horizontal scale-out; both
 are acceptable at the target size and documented as limits.
@@ -79,13 +79,15 @@ are acceptable at the target size and documented as limits.
 | `api_keys` | Machine credentials | prefix indexed; SHA-256(secret + pepper) |
 | `locations` | Physical location, place ID, Google resource name, quiet hours, daily cap | tenant FK |
 | `customers` | Name, normalised email/E.164 phone | unique (tenant, email) and (tenant, phone) |
-| `consents` | Per-channel grant/deny with basis, source, IP hash, text version | append-only evidence |
+| `consents` | Current per-channel grant/deny with basis, source, IP hash, text version | unique (tenant, customer, channel) |
+| `consent_events` | Append-only history of every consent change | indexed by tenant/customer/time |
 | `suppressions` | Global opt-out keyed by channel + address hash | checked before every send |
 | `service_events` | Completed job, amount, staff, external ID | unique (tenant, external_id) |
 | `requests` | One review ask: token, channel, status, holdout flag, schedule, attribution | unique service_event; unique token |
 | `messages` | Rendered outbound message, attempts, provider ID, delivery status | request FK |
 | `google_credentials` | OAuth refresh/access token, encrypted | one per location |
 | `reviews` | Synced Google review, sentiment, topics, reply state | unique (location, google_review_id) |
+| `review_tombstones` | Non-content marker for strict-retention deletions | primary key (tenant, google_review_id) |
 | `review_stats` | Daily rating counts, not review content | unique (location, day) |
 | `complaints` | Severity, SLA, status, resolution | review/feedback link |
 | `feedback` | Private negative/neutral feedback | request link |
@@ -256,7 +258,7 @@ Details and test evidence: [security.md](security.md).
 | Decision | Why | Rejected alternative |
 |---|---|---|
 | Node + native TypeScript, no build | One deploy unit, no transpiler drift, fast boot | Next.js: adds a build, a second auth surface, no benefit for server-rendered forms |
-| SQLite WAL | 3.3 KB/request, one-file backup, no managed DB bill | Supabase/Postgres: extra vendor and network hop at this scale; a port is possible later |
+| SQLite WAL | 3.55 KB/request, one-file backup, no managed DB bill | Supabase/Postgres: extra vendor and network hop at this scale; a port is possible later |
 | Direct provider adapters | Testable, typed, no execution history containing review text | n8n: second runtime/datastore, hard to unit test, poor tenant isolation |
 | First-party tokenised link | Exact click measurement, no review gating, works with any place ID | Direct Google link: loses click attribution and opt-out context |
 | Human reply approval | Brand and complaint risk; Google policy expects accurate representation | Auto-reply to everything: fast, but unsafe on complaints |
@@ -277,7 +279,7 @@ The current design is sized for roughly 100 businesses / 10,000 requests per
 month on one 2 GB VPS. The next steps, in order, are:
 
 1. Increase worker batch size and run ticks every 15 seconds (queue throughput is
-   already ~2,900 sends/s in memory).
+   already ~2,700 sends/s in memory).
 2. Move review sync to a queue keyed by location, with a per-location cursor, so a
    large first import does not hold one transaction for minutes.
 3. Add read replicas or a Postgres port when a single writer becomes the limit.

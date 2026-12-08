@@ -1,8 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRequestMessage, createTransport, googleReviewUrl, MemoryTransport, segmentCount } from "../src/messaging.ts";
-import { addCustomer, makeFixture } from "./helpers.ts";
-import { pickChannel } from "../src/requests.ts";
+import {
+  buildRequestMessage,
+  createTransport,
+  googleReviewUrl,
+  MemoryTransport,
+  MetaWhatsAppTransport,
+  segmentCount,
+} from "../src/messaging.ts";
+import { addCustomer, addJob, makeFixture } from "./helpers.ts";
+import { pickChannel, queueDueRequests, sendQueuedMessages } from "../src/requests.ts";
 import { testConfig } from "../src/config.ts";
 
 const ctx = {
@@ -73,6 +80,43 @@ test("channel selection prefers recorded consent, never a guess", () => {
 
   const noConsent = addCustomer(f, { name: "No Consent", phone: "0412 333 444", channels: [] });
   assert.equal(pickChannel(f.db, f.tenant.id, noConsent), "sms");
+});
+
+test("WhatsApp live transport uses the approved template and includes the service", async () => {
+  const f = makeFixture({
+    whatsapp: {
+      mode: "meta",
+      phoneNumberId: "123456",
+      token: "test-token",
+      template: "review_request",
+      appSecret: "",
+      verifyToken: "",
+    },
+  });
+  const customer = addCustomer(f, { name: "Wendy", phone: "0412 999 888", channels: ["whatsapp"] });
+  addJob(f, customer, { externalId: "whatsapp-live-1" });
+  queueDueRequests(f.db, f.config, new Date(Date.now() + 60_000));
+
+  const originalFetch = globalThis.fetch;
+  let body: { template?: { name?: string; components?: { parameters?: { text: string }[] }[] } } = {};
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    body = JSON.parse(String(init?.body ?? "{}"));
+    return new Response(JSON.stringify({ messages: [{ id: "wamid.test" }] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    const result = await sendQueuedMessages(f.db, f.config, new MetaWhatsAppTransport(f.config), new Date(Date.now() + 60_000));
+    assert.equal(result.sent, 1);
+    assert.equal(body.template?.name, "review_request");
+    const parameters = body.template?.components?.[0]?.parameters ?? [];
+    assert.equal(parameters.length, 4);
+    assert.deepEqual(parameters.map((parameter) => parameter.text).slice(0, 3), ["Wendy", "Acme Plumbing", "blocked drain"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("simulator mode never accidentally sends through a live provider", async () => {

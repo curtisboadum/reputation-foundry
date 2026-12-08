@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tick } from "../src/worker.ts";
-import { publishApprovedReplies, purgeGoogleContent } from "../src/google.ts";
+import { publishApprovedReplies, purgeGoogleContent, syncLocation } from "../src/google.ts";
 import { escalateOverdue } from "../src/complaints.ts";
 import { addCustomer, addJob, insertReview, makeFixture } from "./helpers.ts";
 import { nowIso } from "../src/util.ts";
@@ -103,6 +103,35 @@ test("strict retention removes the rating too", () => {
   purgeGoogleContent(f.db, f.config);
   const review = f.db.prepare("SELECT * FROM reviews WHERE id = ?").get(id) as ReviewRow | undefined;
   assert.equal(review, undefined, "strict mode must remove the review, not invent a rating");
+});
+
+test("a purge is not undone by a later Google sync", async () => {
+  const f = makeFixture();
+  const id = insertReview(f, { googleId: "sim_1", name: "Old Person", rating: 4, comment: "Old comment" });
+  f.db.prepare("UPDATE reviews SET first_seen_at = ? WHERE id = ?").run(new Date(Date.now() - 31 * 86_400_000).toISOString(), id);
+  f.google.addReview(f.location.google_location_name!, { reviewerName: "Old Person", rating: 4, comment: "Old comment" });
+
+  purgeGoogleContent(f.db, f.config);
+  await syncLocation(f.db, f.google, f.location);
+
+  const review = f.db.prepare("SELECT * FROM reviews WHERE id = ?").get(id) as ReviewRow;
+  assert.equal(review.comment, null);
+  assert.equal(review.reviewer_name, null);
+});
+
+test("strict retention cannot be undone by a later Google sync", async () => {
+  const f = makeFixture({ google: { ...makeFixture().config.google, strictContentRetention: true } });
+  const id = insertReview(f, { googleId: "sim_1", name: "Old Person", rating: 1, comment: "bad" });
+  f.db.prepare("UPDATE reviews SET first_seen_at = ? WHERE id = ?").run(new Date(Date.now() - 31 * 86_400_000).toISOString(), id);
+  f.google.addReview(f.location.google_location_name!, { reviewerName: "Old Person", rating: 1, comment: "bad" });
+
+  purgeGoogleContent(f.db, f.config);
+  assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM reviews").get() as { n: number }).n, 0);
+  assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM review_tombstones").get() as { n: number }).n, 1);
+
+  await syncLocation(f.db, f.google, f.location);
+  assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM reviews").get() as { n: number }).n, 0);
+  assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM complaints").get() as { n: number }).n, 0);
 });
 
 test("reply publishing retries three times, then fails closed", async () => {

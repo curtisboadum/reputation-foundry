@@ -1,9 +1,11 @@
 # Review passes
 
-No sub-agent runtime was available in this environment, so the reviews were run
-as sequential adversarial passes by the same model, each with a different lens and
-a fresh read of the code. They are **not** independent human reviews. The value is
-in the defects they found and the tests that now cover them, not in the label.
+Most passes below were run as sequential adversarial passes by the same model,
+each with a different lens and a fresh read of the code. Later passes used
+fresh-context OpenCode sessions where they would start; reviewers that stalled
+before a verdict are recorded as stalled and are **not** counted. None of this is
+an independent human review. The value is in the defects found and the tests that
+now cover them, not in the label.
 
 Each pass was asked: "What would make this claim false? Find the failure before a
 customer does."
@@ -114,8 +116,9 @@ states support time as the largest operational assumption, not a fixed input.
 **Finding 15. Attribution never fired on a location with zero reviews.**
 Baseline detection used `COUNT(reviews) = 0`. A location with no reviews is
 indistinguishable from a first sync, so the first real review was treated as
-history and never attributed. Fixed: baseline is the presence of a `review_stats`
-row, which is written even when the first sync is empty.
+history and never attributed. First fixed with a `review_stats` row written even
+when the first sync is empty; Finding 20 later replaced that with the durable
+`locations.last_synced_at` marker.
 
 **Finding 16. A retry created a second message.**
 `queueDueRequests` selected requests by status; a failed send left the request
@@ -150,9 +153,9 @@ now outlives stats retention.
 The first version added reviews only to treated customers, producing a 100% lift
 and p=0. The second added too many control reviews and produced a large negative
 lift. Both were artefacts. The final benchmark adds the same 5% organic rate to
-both arms and reports a null result (latest run +0.21 pp, p=0.87; earlier run -0.06 pp,
-p=0.965), which is the honest demonstration that the measurement does not
-manufacture significance.
+both arms and reports a null result (latest run 0.00 pp, p=0.9986; earlier runs
+include +0.21 pp, p=0.87 and -0.06 pp, p=0.965), which is the honest demonstration
+that the measurement does not manufacture significance.
 
 ## What remains unresolved
 
@@ -169,9 +172,10 @@ manufacture significance.
 ## Verification state after fixes
 
 - `npm run typecheck`: pass.
-- `npm test`: **60/60 pass**, including the new strict-retention assertion, the
-  foundation regression test and the security hardening.
-- `npm run bench`: 3,000 requests, ~9.4 MB, null holdout result. Raw JSON is committed
+- `npm test`: **67/67 pass**, including the strict-retention tombstone, global
+  opt-out, consent-history, attribution-window, token-encryption and
+  live-provider tests.
+- `npm run bench`: 3,000 requests, ~10.2 MB, null holdout result. Raw JSON is committed
   at [`bench/results.json`](../bench/results.json); regenerate with `npm run bench`.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Live providers, Google approval and real-customer conversion remain untested and
@@ -203,7 +207,70 @@ OpenCode sessions rather than the sequential same-model passes above:
 
 TDD evidence: the two foundation tests fail on `efb2fb3`; after the cleanup they
 pass. The added cost assertions fail on `ab0b695` and pass on the current tree.
-Full gate: **60/60 tests**, strict typecheck, 0 broken local links.
+Full gate at that commit: **60/60 tests**. The current suite is **67/67** after
+the full audit and the final token-encryption pass.
 
 Raw reviewer output and red/green logs live in the local `review/` workspace and
 are not committed.
+
+## Full repository audit (2026-12-08)
+
+**Scope.** All 70 tracked files at `8e10844`, plus the audit working tree. Every
+public claim was mapped to code or a test. The audit was not a copy edit: where a
+claim and the code disagreed, the defect was fixed under test.
+
+**Method.** Failing tests came first. The red run was **66 tests, 55 pass, 11
+fail** (`review/audit-tdd-red.txt`); after the fixes the same 66 passed
+(`review/audit-tdd-green.txt`). A final security pass added a token-encryption
+test, bringing the suite to **67/67**. Two fresh-context OpenCode reviewers were
+launched for docs and core; both stalled after enumerating the repository and
+returned no verdict. They are recorded as stalled, not counted. This remains a
+same-model adversarial audit, not an independent human review.
+
+### Confirmed defects and dispositions
+
+| # | Finding | Severity | Disposition |
+|---|---|---|---|
+| 22 | Opt-out was tenant-scoped, so a STOP only suppressed the tenant that received it | High | Global suppression by channel and address; cross-tenant regression test |
+| 23 | Consent history was overwritten in the mutable `consents` row | High | Append-only `consent_events`, migration v3, included in export; history test |
+| 24 | A later Google sync could restore review content after an opt-out or strict purge | High | Purged rows are not repopulated; strict mode writes a non-content tombstone; regression tests |
+| 25 | A viewer could start, complete or simulate a Google OAuth connection | High | Viewer role rejected on all three routes; security test |
+| 26 | Stripe invoice events could not resolve a tenant, so grace and blocking never ran | High | Resolve by `stripe_customer_id`; billing test |
+| 27 | Live WhatsApp used the internal `whatsapp_A/B` label and omitted the service parameter | High | Configured `WHATSAPP_TEMPLATE` and a fixed three-parameter order; transport test |
+| 28 | The WhatsApp linter did not require an opt-out | Medium | Same STOP requirement as SMS; policy test |
+| 29 | Twilio inbound only recognised `STOP`, not `UNSUBSCRIBE` and the other carrier variants | Medium | Shared `classifyInbound` path; webhook test |
+| 30 | Public plans still used branded tiers and `STRIPE_PRICE_*` names | Medium | Neutral `trial`/`paid` entitlements and `STRIPE_PRICE_PAID`; copy and env tests |
+| 31 | The documented 14-day attribution window was not the query or link-expiry rule | Medium | `ATTRIBUTION_WINDOW_DAYS = 14`, `julianday` window, regression test |
+| 32 | Google access tokens were plaintext although the architecture said credentials were encrypted; an empty re-consent also erased the working refresh token | Medium | AES-256-GCM for both tokens, lazy re-encryption of legacy rows, existing refresh token preserved on empty re-consent; test |
+| 33 | Unused gateway methods selected an arbitrary tenant's Google credential | Medium | Removed; the OAuth route already passes the tenant-scoped location explicitly |
+| 34 | The settings page claimed auto-publish consent was recorded, but only an audit entry existed | Low | Label corrected to the behaviour that exists |
+| 35 | Discovery claimed on-demand re-fetch and `cohort_estimate`; comparison claimed self-serve cancellation; deploy still named `STRIPE_PRICE_*` | Medium | Claims corrected to implemented behaviour |
+| 36 | Benchmark and storage numbers were stale after consent history was added | Low | Re-ran the benchmark; docs now quote 10.17 MB, 2,718 sends, 149 reviews and 0.00 pp / p=0.9986 |
+| 37 | The docs link checker counted the gitignored `review/` workspace, so its published file count depended on local state | Low | `review/` excluded; the checker now reports exactly the 24 tracked Markdown/HTML files |
+
+### Evidence run
+
+- `npm run check`: **67/67 tests**, 8 suites, strict typecheck, **24 tracked
+docs files / 120 local links / 0 broken**.
+- `npm audit --omit=dev`: **0 vulnerabilities**.
+- `npm run bench`: 3,000 requests; **1,712 creations/s**; **2,671 sends/s**;
+  149 reviews synced and attributed in **2,487 ms**; **10.17 MB** database;
+  null holdout result **0.00 pp, p=0.9986**.
+- Live localhost smoke: health 200, login 302, dashboard 200, review redirect
+  302, private feedback 200/303, unsubscribe 200/200.
+- Worker tick: `ran: true`, 1 location synced, 0 errors.
+- Cost output: `npm run costs` regenerated the published table; no drift.
+- Migration/backup smoke: current migrations applied; `VACUUM INTO` snapshot
+  restored and queried (1 tenant, 3 requests).
+
+### Not verified in this pass
+
+- Live Google, Twilio, Resend, Meta, Stripe and LLM calls. There are no live
+  credentials or provider approvals here; the adapters have contract tests only.
+- Real conversion and holdout lift. The benchmark is synthetic and returns null
+  on purpose.
+- Independent human review. The two OpenCode reviewers stalled before a verdict.
+- The Freebuff file-change hook. `codebuff.json` is configured, but the hook was
+  not observed firing in a fresh session; `npm run check` was run manually.
+- Multi-instance rate limiting, a 100-tenant soak test and SQLite file-level
+  encryption. These remain accepted risks in [security.md](security.md).

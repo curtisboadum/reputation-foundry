@@ -49,6 +49,11 @@ test("cost output and plan definitions expose no monetary plan pricing", () => {
   assert.match(output, /Variable total/);
   assert.doesNotMatch(output, /\b(Starter|Growth|Scale)\b/);
   assert.doesNotMatch(output, /gross margin|break-even|revenue model/i);
+  assert.deepEqual(Object.keys(PLANS).sort(), ["paid", "trial"]);
+  assert.doesNotMatch(JSON.stringify(PLANS), /\b(Starter|Growth|Scale)\b/);
+  const env = readFileSync(join(root, ".env.example"), "utf8");
+  assert.doesNotMatch(env, /\b(Starter|Growth|Scale)\b/);
+  assert.doesNotMatch(env, /STRIPE_PRICE_(STARTER|GROWTH|SCALE)/);
   for (const plan of Object.values(PLANS)) {
     assert.equal("priceCents" in plan, false, `${plan.id} still carries a price`);
   }

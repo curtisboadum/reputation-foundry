@@ -50,8 +50,6 @@ export interface GoogleGateway {
   listReviews(location: LocationRow, pageToken?: string): Promise<ReviewPage>;
   updateReply(location: LocationRow, reviewName: string, comment: string): Promise<void>;
   deleteReply(location: LocationRow, reviewName: string): Promise<void>;
-  listAccounts(): Promise<GoogleAccount[]>;
-  listLocations(accountName: string): Promise<GoogleBusinessLocation[]>;
 }
 
 type TokenResponse = {
@@ -118,14 +116,20 @@ export function saveGoogleCredential(
     accountName?: string;
   },
 ): void {
-  const encrypted = encryptSecret(input.refreshToken, config.encryptionKey);
+  const existing = db
+    .prepare("SELECT refresh_token_enc FROM google_credentials WHERE location_id = ?")
+    .get(input.locationId) as { refresh_token_enc: string } | undefined;
+  const refreshToken = input.refreshToken.trim();
+  if (!refreshToken && !existing) throw new Error("google_refresh_token_missing");
+  const encrypted = refreshToken ? encryptSecret(refreshToken, config.encryptionKey) : existing!.refresh_token_enc;
+  const encryptedAccess = input.accessToken ? encryptSecret(input.accessToken, config.encryptionKey) : null;
   const expires = input.expiresInSeconds ? new Date(Date.now() + input.expiresInSeconds * 1000).toISOString() : null;
   db.prepare(
     `INSERT INTO google_credentials (id, tenant_id, location_id, refresh_token_enc, access_token, access_token_expires_at, scope, google_account_name, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(location_id) DO UPDATE SET
        refresh_token_enc = excluded.refresh_token_enc,
-       access_token = excluded.access_token,
+       access_token = COALESCE(excluded.access_token, google_credentials.access_token),
        access_token_expires_at = excluded.access_token_expires_at,
        scope = excluded.scope,
        google_account_name = excluded.google_account_name,
@@ -135,7 +139,7 @@ export function saveGoogleCredential(
     input.tenantId,
     input.locationId,
     encrypted,
-    input.accessToken ?? null,
+    encryptedAccess,
     expires,
     input.scope ?? null,
     input.accountName ?? null,
@@ -158,6 +162,16 @@ export async function accessTokenFor(db: Db, config: Config, locationId: string)
     credential.access_token_expires_at &&
     Date.parse(credential.access_token_expires_at) > Date.now() + 60_000
   ) {
+    if (credential.access_token.startsWith("v1.")) {
+      return decryptSecret(credential.access_token, config.encryptionKey);
+    }
+    // Tokens written before this audit were plaintext. Encrypt in place on the
+    // first read so an upgrade does not leave a long-lived token unsealed.
+    db.prepare("UPDATE google_credentials SET access_token = ?, updated_at = ? WHERE location_id = ?").run(
+      encryptSecret(credential.access_token, config.encryptionKey),
+      nowIso(),
+      locationId,
+    );
     return credential.access_token;
   }
   const refreshToken = decryptSecret(credential.refresh_token_enc, config.encryptionKey);
@@ -171,13 +185,14 @@ export async function accessTokenFor(db: Db, config: Config, locationId: string)
     }),
   );
   const expires = new Date(Date.now() + (payload.expires_in ?? 3600) * 1000).toISOString();
+  const accessToken = payload.access_token as string;
   db.prepare("UPDATE google_credentials SET access_token = ?, access_token_expires_at = ?, updated_at = ? WHERE location_id = ?").run(
-    payload.access_token ?? null,
+    encryptSecret(accessToken, config.encryptionKey),
     expires,
     nowIso(),
     locationId,
   );
-  return payload.access_token as string;
+  return accessToken;
 }
 
 async function fetchJson<T>(url: string, init: RequestInit, attempts = 3): Promise<T> {
@@ -263,24 +278,6 @@ export class LiveGoogle implements GoogleGateway {
     });
   }
 
-  async listAccounts(): Promise<GoogleAccount[]> {
-    const db = this.db;
-    const anyCredential = db.prepare("SELECT location_id FROM google_credentials LIMIT 1").get() as
-      | { location_id: string }
-      | undefined;
-    if (!anyCredential) throw new Error("google_not_connected");
-    const accessToken = await accessTokenFor(db, this.config, anyCredential.location_id);
-    return listGoogleAccountsWithToken(accessToken);
-  }
-
-  async listLocations(accountName: string): Promise<GoogleBusinessLocation[]> {
-    const anyCredential = this.db.prepare("SELECT location_id FROM google_credentials LIMIT 1").get() as
-      | { location_id: string }
-      | undefined;
-    if (!anyCredential) throw new Error("google_not_connected");
-    const accessToken = await accessTokenFor(this.db, this.config, anyCredential.location_id);
-    return listGoogleLocationsWithToken(accessToken, accountName);
-  }
 }
 
 export class SimulatorGoogle implements GoogleGateway {
@@ -333,19 +330,6 @@ export class SimulatorGoogle implements GoogleGateway {
     if (this.simulateFailure) throw new Error("simulated_google_outage");
   }
 
-  async listAccounts(): Promise<GoogleAccount[]> {
-    return [{ name: "accounts/sim", accountName: "Simulated account" }];
-  }
-
-  async listLocations(): Promise<GoogleBusinessLocation[]> {
-    return [
-      {
-        name: "locations/sim",
-        title: "Simulated location",
-        metadata: { placeId: "ChIJsimulator", newReviewUri: "https://search.google.com/local/writereview?placeid=ChIJsimulator" },
-      },
-    ];
-  }
 }
 
 export function createGoogleGateway(db: Db, config: Config): GoogleGateway {
@@ -410,6 +394,11 @@ export async function syncLocation(
       const existing = db
         .prepare("SELECT * FROM reviews WHERE tenant_id = ? AND google_review_id = ?")
         .get(location.tenant_id, googleId) as ReviewRow | undefined;
+      const tombstoned = db
+        .prepare("SELECT 1 AS hit FROM review_tombstones WHERE tenant_id = ? AND google_review_id = ?")
+        .get(location.tenant_id, googleId);
+
+      if (tombstoned) continue;
 
       if (!existing) {
         const sentiment = scoreSentiment(review.comment ?? "", rating);
@@ -460,12 +449,17 @@ export async function syncLocation(
           baseline,
         });
       } else {
-        const changed = existing.rating !== rating || existing.comment !== (review.comment ?? null);
-        const sentiment = changed ? scoreSentiment(review.comment ?? "", rating) : null;
+        const contentRetained = existing.content_purged_at === null;
+        const changed = existing.rating !== rating || (contentRetained && existing.comment !== (review.comment ?? null));
+        const sentiment = changed && contentRetained ? scoreSentiment(review.comment ?? "", rating) : null;
         db.prepare(
-          `UPDATE reviews SET reviewer_name = ?, rating = ?, comment = ?, google_update_time = ?, last_synced_at = ?,
-             sentiment = COALESCE(?, sentiment), sentiment_score = COALESCE(?, sentiment_score),
-             topics_json = COALESCE(?, topics_json),
+          `UPDATE reviews SET reviewer_name = CASE WHEN content_purged_at IS NULL THEN ? ELSE reviewer_name END,
+             rating = ?,
+             comment = CASE WHEN content_purged_at IS NULL THEN ? ELSE comment END,
+             google_update_time = ?, last_synced_at = ?,
+             sentiment = CASE WHEN content_purged_at IS NULL THEN COALESCE(?, sentiment) ELSE sentiment END,
+             sentiment_score = CASE WHEN content_purged_at IS NULL THEN COALESCE(?, sentiment_score) ELSE sentiment_score END,
+             topics_json = CASE WHEN content_purged_at IS NULL THEN COALESCE(?, topics_json) ELSE topics_json END,
              reply_state = CASE WHEN reply_state = 'none' AND ? IS NOT NULL THEN 'published_external' ELSE reply_state END,
              reply_text = CASE WHEN reply_state = 'none' AND ? IS NOT NULL THEN ? ELSE reply_text END
            WHERE id = ?`,
@@ -534,7 +528,8 @@ export function attributeReview(db: Db, review: ReviewRow, location: LocationRow
       `SELECT r.*, c.name AS customer_name FROM requests r
        JOIN customers c ON c.id = r.customer_id
        WHERE r.location_id = ? AND r.status IN ('sent','clicked','holdout','reviewed')
-         AND r.created_at <= ? AND r.expires_at >= ?
+         AND julianday(r.created_at) <= julianday(?)
+         AND julianday(r.created_at) + r.attribution_window_days >= julianday(?)
          AND NOT EXISTS (SELECT 1 FROM reviews x WHERE x.attribution_request_id = r.id)
        ORDER BY CASE WHEN r.clicked_at IS NOT NULL THEN 0 ELSE 1 END, r.created_at DESC`,
     )
@@ -637,7 +632,13 @@ export function purgeGoogleContent(db: Db, config: Config, now = new Date()): { 
   let removed = 0;
   if (config.google.strictContentRetention) {
     // Strict mode removes the record rather than fabricating a neutral rating.
+    // The tombstone keeps the Google ID so a later poll cannot re-import it.
     // The aggregate review_stats rows remain, so trend reporting still works.
+    db.prepare(
+      `INSERT OR IGNORE INTO review_tombstones (tenant_id, google_review_id, purged_at)
+       SELECT tenant_id, google_review_id, ? FROM reviews
+       WHERE content_purged_at IS NULL AND first_seen_at < ?`,
+    ).run(now.toISOString(), contentCutoff);
     db.prepare(
       "UPDATE complaints SET review_id = NULL WHERE review_id IN (SELECT id FROM reviews WHERE content_purged_at IS NULL AND first_seen_at < ?)",
     ).run(contentCutoff);

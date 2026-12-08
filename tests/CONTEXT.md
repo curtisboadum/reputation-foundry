@@ -13,7 +13,7 @@ Each suite creates its own fixture, exercises the public function or HTTP route,
 
 ## Outputs
 
-A pass/fail result from Node's built-in test runner. There are **60** tests across nine suites. No snapshots and no shared global state.
+A pass/fail result from Node's built-in test runner. There are **67** tests across eight suites. No snapshots and no shared global state.
 
 ## Check
 

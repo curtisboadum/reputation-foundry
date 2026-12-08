@@ -62,7 +62,7 @@ switch (command) {
     const placeId = flag("place-id");
     const reviewUrl = flag("review-url");
     if (!name || !email || !password) {
-      print("Usage: npm run onboard -- --name \"Acme Plumbing\" --email owner@acme.com --password 'at-least-10-chars' [--plan starter] [--place-id ChIJ...] [--timezone Australia/Sydney]");
+      print("Usage: npm run onboard -- --name \"Acme Plumbing\" --email owner@acme.com --password 'at-least-10-chars' [--plan paid] [--place-id ChIJ...] [--timezone Australia/Sydney]");
       process.exit(1);
     }
     if (!PLANS[plan]) throw new Error(`Unknown plan: ${plan}`);

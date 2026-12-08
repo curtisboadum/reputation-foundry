@@ -26,17 +26,17 @@ npm run bench
 
 | Stage | Result |
 |---|---|
-| Create 3,000 requests (customer + consent + event + request) | 1.4-1.5 s, **~2,000/s**, ~0.5 ms each |
-| Send 2,688-2,758 messages (28-29 ticks, batch 500) | **~2,900-3,140 sends/s**; tick p50 **31-33 ms**, p95 **38-40 ms** |
-| Record 900 clicks | **~10,000/s** |
-| Sync 147-150 reviews + attribute + draft + complaints | **~2.3 s** total (~15 ms/review) |
+| Create 3,000 requests (customer + consent + event + request) | 1.75 s, **~1,700/s**, ~0.58 ms each |
+| Send 2,718 messages (29 ticks, batch 500) | **~2,700 sends/s**; tick p50 **35.5 ms**, p95 **45.9 ms** |
+| Record 900 clicks | **~9,100/s** |
+| Sync 149 reviews + attribute + draft + complaints | **~2.5 s** total (~17 ms/review) |
 | Reporting summary over 30 days | **4 ms** |
-| Database file | **9.41-9.48 MB**, **~3,300 bytes/request** |
+| Database file | **10.17 MB**, **~3,554 bytes/request** |
 | Click-through in the synthetic run | 32.6-33.5% (constructed, not a product result) |
 | Treated review rate | 4.89-5.02% |
 | Control review rate | 4.81-4.96% |
 | Lift | -0.06 to +0.21 percentage points |
-| Two-proportion p-value | 0.87-0.97 (never significant) |
+| Two-proportion p-value | 0.87-1.00 (never significant) |
 
 The holdout split is deterministic per tenant, but the benchmark creates a new
 random tenant ID each run, so the number of holdout requests (and therefore the
@@ -55,14 +55,14 @@ while the control stays flat; that is the number to sell against.
 benchmark's 500-message batches show headroom, not a requirement. Provider rate
 limits and carrier throughput will bind long before the application does.
 
-**Storage is small.** ~3.3 KB/request includes the rendered message, audit rows,
-request, consent, customer and event. 100,000 requests/month is ~330 MB/month
+**Storage is small.** ~3.55 KB/request includes the rendered message, audit rows,
+request, consent history, customer and event. 100,000 requests/month is ~355 MB/month
 before retention. A 40 GB disk holds years; the 30-day review-content purge and
 90-day stats purge keep it bounded.
 
-**Sync is the slowest path.** ~150 reviews took 2.3 seconds because each new review
+**Sync is the slowest path.** 149 reviews took 2.5 seconds because each new review
 runs attribution, complaint detection, audit and drafting decisions. A first
-import of 5,000 historical reviews would take roughly 75 seconds. That is
+import of 5,000 historical reviews would take roughly 84 seconds. That is
 acceptable for an onboarding job, but it is why sync is isolated per location and
 why the scaling plan moves large imports to a queue.
 
@@ -76,7 +76,7 @@ the constraint.
 | Businesses per VPS (2 GB) | 20-100 | ~200 before memory pressure |
 | Requests/month per VPS | 10,000 | ~50,000 with larger batches |
 | Messages/day | 10,000 | ~144,000 at default batch/tick |
-| Database size at 10k requests/mo | ~400 MB/year gross | retention keeps it far lower |
+| Database size at 10k requests/mo | ~426 MB/year gross | retention keeps it far lower |
 | Concurrent admin users | tens | SQLite single writer is fine for this read/write mix |
 
 These are engineering estimates from the measured per-request cost, not a load

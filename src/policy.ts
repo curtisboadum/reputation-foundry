@@ -194,9 +194,9 @@ export function lintOutbound(text: string, channel: Channel): string[] {
   if (urls.length > limit) violations.push("too_many_links");
   if (urls.length === 0) violations.push("missing_review_link");
 
-  if (channel === "sms") {
+  if (channel === "sms" || channel === "whatsapp") {
     if (!/\bstop\b/i.test(text)) violations.push("missing_opt_out");
-    if (text.length > 320) violations.push("sms_too_long");
+    if (channel === "sms" && text.length > 320) violations.push("sms_too_long");
   }
   if (channel === "email" && !/unsubscribe/i.test(text)) violations.push("missing_unsubscribe");
   if (channel === "whatsapp" && text.length > 1024) violations.push("whatsapp_too_long");

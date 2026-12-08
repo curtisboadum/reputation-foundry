@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { buildServer } from "../src/server.ts";
-import { insertReview, makeFixture, secondTenant, userFor } from "./helpers.ts";
+import { addCustomer, insertReview, makeFixture, secondTenant, userFor } from "./helpers.ts";
 import { createUser } from "../src/onboarding.ts";
+import { getConsent } from "../src/requests.ts";
+import { saveGoogleCredential } from "../src/google.ts";
 import type { ReviewRow } from "../src/types.ts";
 import { nowIso } from "../src/util.ts";
 
@@ -112,12 +114,13 @@ test("session forms require a CSRF token and HTML escapes review text", async ()
   }
 });
 
-test("Twilio webhooks reject a bad signature and accept a valid one", async () => {
+test("Twilio webhooks reject a bad signature and honour UNSUBSCRIBE", async () => {
   const f = makeFixture();
   f.config.sms.authToken = "test-twilio-token";
+  const customer = addCustomer(f, { name: "Inbound Customer", phone: "+61412345678" });
   const app = await listen(f);
   const url = `${f.config.appUrl}/webhooks/twilio/inbound`;
-  const params = { From: "+61412345678", Body: "STOP" };
+  const params = { From: "+61412345678", Body: "UNSUBSCRIBE" };
   const data = Object.keys(params)
     .sort()
     .reduce((acc, key) => acc + key + params[key as keyof typeof params], url);
@@ -136,6 +139,7 @@ test("Twilio webhooks reject a bad signature and accept a valid one", async () =
       body: new URLSearchParams(params),
     });
     assert.equal(good.status, 200);
+    assert.equal(getConsent(f.db, f.tenant.id, customer.id, "sms")?.status, "withdrawn");
   } finally {
     await app.close();
   }
@@ -203,6 +207,62 @@ test("a deleted session cannot be replayed", async () => {
   } finally {
     await app.close();
   }
+});
+
+test("a viewer cannot start a Google OAuth connection", async () => {
+  const f = makeFixture();
+  createUser(f.db, f.tenant.id, "viewer@acme.test", "test-password-123", "viewer");
+  const app = await listen(f);
+  try {
+    const login = await fetch(`${app.base}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email: "viewer@acme.test", password: "test-password-123" }),
+      redirect: "manual",
+    });
+    assert.equal(login.status, 302);
+    const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const response = await fetch(`${app.base}/oauth/google/start?locationId=${f.location.id}`, {
+      headers: { Cookie: cookie },
+      redirect: "manual",
+    });
+    assert.equal(response.status, 403);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Google refresh and access tokens are encrypted at rest", () => {
+  const f = makeFixture();
+  saveGoogleCredential(f.db, f.config, {
+    tenantId: f.tenant.id,
+    locationId: f.location.id,
+    refreshToken: "refresh-token-secret",
+    accessToken: "access-token-secret",
+    expiresInSeconds: 3600,
+  });
+  const row = f.db
+    .prepare("SELECT refresh_token_enc, access_token FROM google_credentials WHERE location_id = ?")
+    .get(f.location.id) as { refresh_token_enc: string; access_token: string };
+  assert.match(row.refresh_token_enc, /^v1\./);
+  assert.match(row.access_token, /^v1\./);
+  assert.doesNotMatch(JSON.stringify(row), /refresh-token-secret|access-token-secret/);
+
+  // A re-consent can omit the refresh token. It must not erase the working one.
+  const refreshBefore = row.refresh_token_enc;
+  saveGoogleCredential(f.db, f.config, {
+    tenantId: f.tenant.id,
+    locationId: f.location.id,
+    refreshToken: "",
+    accessToken: "second-access-token",
+    expiresInSeconds: 3600,
+  });
+  const after = f.db
+    .prepare("SELECT refresh_token_enc, access_token FROM google_credentials WHERE location_id = ?")
+    .get(f.location.id) as { refresh_token_enc: string; access_token: string };
+  assert.equal(after.refresh_token_enc, refreshBefore);
+  assert.match(after.access_token, /^v1\./);
+  assert.notEqual(after.access_token, "second-access-token");
 });
 
 test("review content is not exposed after the retention purge", async () => {
