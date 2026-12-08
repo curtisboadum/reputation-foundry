@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="title desc">
+  <title id="title">Reputation Foundry reference architecture</title>
+  <desc id="desc">Interfaces feed a policy engine and request lifecycle. A leased worker calls Google and messaging providers. SQLite stores state, audit and retention metadata.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#50605a"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/>
+    </marker>
+    <style>
+      .bg { fill: #f7f3ea; }
+      .grid { stroke: #e5dfd2; stroke-width: 1; }
+      .panel { fill: #fffdf8; stroke: #d9d2c4; stroke-width: 1.2; }
+      .panel-strong { fill: #0f3d3a; }
+      .card { fill: #fbf8f1; stroke: #d9d2c4; stroke-width: 1; rx: 10; }
+      .card-accent { fill: #e9f2ed; stroke: #9fc3b6; stroke-width: 1; }
+      .card-warm { fill: #fbf0da; stroke: #e2c58f; stroke-width: 1; }
+      .eyebrow { fill: #0f766e; font-size: 13px; font-weight: 700; letter-spacing: 2.4px; }
+      .title { fill: #15201d; font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+      .subtitle { fill: #50605a; font-size: 15px; }
+      .band { fill: #50605a; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+      .card-title { fill: #15201d; font-size: 16px; font-weight: 700; }
+      .card-body { fill: #5d6964; font-size: 12.5px; }
+      .card-body-strong { fill: #0f3d3a; font-size: 12.5px; font-weight: 600; }
+      .white-title { fill: #f4faf6; font-size: 18px; font-weight: 700; }
+      .white-body { fill: #bcd6cc; font-size: 12.5px; }
+      .rule { stroke: #d9d2c4; stroke-width: 1; }
+      .arrow { fill: none; stroke: #50605a; stroke-width: 1.6; marker-end: url(#arrow); }
+      .arrow-accent { fill: none; stroke: #0f766e; stroke-width: 1.8; marker-end: url(#arrow-accent); }
+      .caption { fill: #7a857f; font-size: 11.5px; }
+      .tag { fill: #0f3d3a; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1400" height="820"/>
+  <g opacity="0.55">
+    <path class="grid" d="M0 100H1400 M0 200H1400 M0 300H1400 M0 400H1400 M0 500H1400 M0 600H1400 M0 700H1400"/>
+    <path class="grid" d="M100 0V820 M200 0V820 M300 0V820 M400 0V820 M500 0V820 M600 0V820 M700 0V820 M800 0V820 M900 0V820 M1000 0V820 M1100 0V820 M1200 0V820 M1300 0V820"/>
+  </g>
+
+  <text class="eyebrow" x="54" y="48">REPUTATION FOUNDRY / REFERENCE ARCHITECTURE</text>
+  <text class="title" x="54" y="86">One small system, with the policy in the critical path</text>
+  <text class="subtitle" x="54" y="112">Two Node processes · one SQLite file · simulator-first providers · no workflow engine in the request path</text>
+  <line class="rule" x1="54" y1="132" x2="1346" y2="132"/>
+
+  <!-- Interfaces -->
+  <rect class="panel" x="48" y="158" width="300" height="520" rx="16"/>
+  <text class="band" x="72" y="190">01 / INTERFACES</text>
+  <text class="caption" x="72" y="212">Where customers and systems enter.</text>
+
+  <rect class="card" x="72" y="234" width="252" height="86" rx="10"/>
+  <text class="card-title" x="90" y="262">Service event API</text>
+  <text class="card-body" x="90" y="283">Bearer key · idempotent</text>
+  <text class="card-body" x="90" y="301">tenant + external ID</text>
+
+  <rect class="card" x="72" y="338" width="252" height="86" rx="10"/>
+  <text class="card-title" x="90" y="366">QR + tokenised link</text>
+  <text class="card-body" x="90" y="387">/r/ review · /f/ feedback</text>
+  <text class="card-body" x="90" y="405">/u/ opt-out</text>
+
+  <rect class="card" x="72" y="442" width="252" height="86" rx="10"/>
+  <text class="card-title" x="90" y="470">Admin + public UI</text>
+  <text class="card-body" x="90" y="491">Server-rendered forms</text>
+  <text class="card-body" x="90" y="509">No client framework</text>
+
+  <rect class="card" x="72" y="546" width="252" height="104" rx="10"/>
+  <text class="card-title" x="90" y="574">OAuth + webhooks</text>
+  <text class="card-body" x="90" y="595">Google callback · Stripe</text>
+  <text class="card-body" x="90" y="613">Twilio · Resend · Meta</text>
+  <text class="card-body" x="90" y="631">fail closed in live mode</text>
+
+  <!-- Application -->
+  <rect class="panel" x="378" y="158" width="552" height="520" rx="16"/>
+  <text class="band" x="402" y="190">02 / APPLICATION</text>
+  <text class="caption" x="402" y="212">The rules that cannot be configured away.</text>
+
+  <rect class="panel-strong" x="402" y="234" width="504" height="118" rx="12"/>
+  <text class="white-title" x="422" y="265">Policy engine</text>
+  <text class="white-body" x="422" y="289">Consent · suppression · cooldown · plan/daily cap · quiet hours</text>
+  <text class="white-body" x="422" y="308">holdout bucket · outbound linter · reply linter</text>
+  <text class="tag" x="422" y="334" fill="#8fd3bd">NO RATING GATE · NO INCENTIVE · NO STAFF QUOTA</text>
+
+  <rect class="card" x="402" y="372" width="504" height="96" rx="10"/>
+  <text class="card-title" x="422" y="401">Request lifecycle</text>
+  <text class="card-body" x="422" y="424">scheduled → queued → sent → clicked → reviewed</text>
+  <text class="card-body" x="422" y="443">one request per service event · at-most-one reminder</text>
+
+  <rect class="card" x="402" y="488" width="504" height="96" rx="10"/>
+  <text class="card-title" x="422" y="517">Leased worker</text>
+  <text class="card-body" x="422" y="540">one tick at a time · retry/backoff · dead-letter</text>
+  <text class="card-body" x="422" y="559">sync · drafts · complaints · retention purge</text>
+
+  <rect class="card" x="402" y="604" width="504" height="46" rx="10"/>
+  <text class="card-title" x="422" y="633">AI assist</text>
+  <text class="card-body" x="560" y="633">local sentiment/topics · drafts · human approval by default</text>
+
+  <!-- External -->
+  <rect class="panel" x="962" y="158" width="390" height="520" rx="16"/>
+  <text class="band" x="986" y="190">03 / EXTERNAL BOUNDARIES</text>
+  <text class="caption" x="986" y="212">Adapters are swappable; credentials are not assumed.</text>
+
+  <rect class="card-accent" x="986" y="234" width="342" height="82" rx="10"/>
+  <text class="card-title" x="1004" y="262">Google Business Profile</text>
+  <text class="card-body" x="1004" y="283">OAuth + v4 reviews · read/reply only</text>
+  <text class="card-body-strong" x="1004" y="301">Requires API approval</text>
+
+  <rect class="card" x="986" y="332" width="342" height="82" rx="10"/>
+  <text class="card-title" x="1004" y="360">Twilio SMS</text>
+  <text class="card-body" x="1004" y="381">Signed inbound/status webhooks</text>
+  <text class="card-body" x="1004" y="399">Simulator default; live needs sender</text>
+
+  <rect class="card" x="986" y="430" width="342" height="82" rx="10"/>
+  <text class="card-title" x="1004" y="458">Resend email</text>
+  <text class="card-body" x="1004" y="479">One-click unsubscribe in every send</text>
+  <text class="card-body" x="1004" y="497">Svix signature in live mode</text>
+
+  <rect class="card" x="986" y="528" width="342" height="82" rx="10"/>
+  <text class="card-title" x="1004" y="556">Meta WhatsApp</text>
+  <text class="card-body" x="1004" y="577">Approved utility template</text>
+  <text class="card-body" x="1004" y="595">X-Hub-Signature-256 verification</text>
+
+  <rect class="card-warm" x="986" y="626" width="342" height="42" rx="10"/>
+  <text class="card-title" x="1004" y="652">Stripe + optional LLM</text>
+  <text class="card-body" x="1186" y="652">simulator / live</text>
+
+  <!-- Arrows -->
+  <path class="arrow-accent" d="M324 277 H394"/>
+  <path class="arrow-accent" d="M324 381 H394"/>
+  <path class="arrow-accent" d="M324 485 H394"/>
+  <path class="arrow" d="M906 290 H950"/>
+  <path class="arrow" d="M906 536 H950"/>
+  <path class="arrow-accent" d="M654 352 V420" marker-end="url(#arrow-accent)"/>
+  <path class="arrow-accent" d="M654 468 V488"/>
+  <path class="arrow" d="M654 584 V604"/>
+  <path class="arrow" d="M1118 316 V326"/>
+  <path class="arrow" d="M1118 414 V424"/>
+  <path class="arrow" d="M1118 512 V522"/>
+
+  <!-- Storage -->
+  <rect class="panel" x="48" y="704" width="1304" height="82" rx="14"/>
+  <text class="band" x="72" y="731">04 / DURABLE STATE</text>
+  <text class="card-title" x="72" y="757">SQLite (WAL)</text>
+  <text class="card-body" x="190" y="756">tenants · consent · requests · messages · reviews · complaints · audit · usage</text>
+  <text class="card-body" x="190" y="774">AES-256-GCM provider tokens · 30-day review-content purge · VACUUM INTO backup</text>
+  <text class="tag" x="1118" y="757" fill="#0f766e">ONE WRITER · ONE FILE</text>
+  <text class="caption" x="1118" y="775">measured 3.3 KB/request</text>
+
+  <text class="caption" x="54" y="806">Evidence: 58/58 tests · 3,000-request benchmark · live HTTP smoke · 0 runtime audit findings. See docs/case-study.md.</text>
+</svg>

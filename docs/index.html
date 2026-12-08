@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reputation Foundry — an AI reputation management system template</title>
+<meta name="description" content="A production-shaped template for building an AI reputation management system: multi-tenant Google reviews, consent-aware outreach, causal holdout measurement and real operating evidence.">
+<meta property="og:title" content="Reputation Foundry — a reputation system you can defend">
+<meta property="og:description" content="A production-shaped template for building an AI reputation management system. Google-first, multi-tenant, consent-aware and measured against a randomised holdout.">
+<meta property="og:image" content="https://curtisboadum.github.io/reputation-foundry/assets/architecture.svg">
+<meta property="og:url" content="https://curtisboadum.github.io/reputation-foundry/">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #0b100f;
+    --panel: #121a18;
+    --panel-2: #17231f;
+    --ink: #f2f7f4;
+    --dim: #9aada5;
+    --accent: #6ee7c0;
+    --warm: #e7bd77;
+    --hair: #24332e;
+    --ink-soft: #c6d5cf;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 44px 24px 70px; }
+  .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 16px; font-weight: 700; }
+  .rule { width: 64px; height: 3px; background: var(--accent); border: 0; margin: 0 0 22px; }
+  h1 { font-size: clamp(42px, 7vw, 78px); line-height: .96; letter-spacing: -.045em; margin: 0 0 18px; max-width: 960px; }
+  .sub { color: var(--ink-soft); font-size: clamp(17px, 2.2vw, 21px); margin: 0 0 28px; max-width: 850px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 0; }
+  .btn {
+    display: inline-block; padding: 11px 16px; border-radius: 8px;
+    border: 1px solid var(--hair); color: var(--ink); text-decoration: none;
+    font-size: 14px; font-weight: 600; background: var(--panel);
+  }
+  .btn.primary { background: var(--accent); color: #07251d; border-color: var(--accent); }
+  .btn:hover { border-color: var(--accent); }
+  .note {
+    margin: 28px 0 0; padding: 18px 20px; border-left: 3px solid var(--warm);
+    background: var(--panel); color: var(--dim); font-size: 14px; border-radius: 0 8px 8px 0;
+    max-width: 980px;
+  }
+  .note strong { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 28px 0 0; }
+  .stat { background: var(--panel); border: 1px solid var(--hair); border-radius: 10px; padding: 16px; }
+  .stat b { display: block; font-size: 23px; letter-spacing: -.03em; }
+  .stat span { color: var(--dim); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
+  h2 { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 46px 0 14px; }
+  h3 { font-size: 18px; margin: 0 0 6px; letter-spacing: -.01em; }
+  p { margin: 0 0 12px; color: var(--dim); max-width: 850px; }
+  a { color: var(--accent); }
+  .figure { margin: 34px 0 0; background: #fffdf8; border: 1px solid var(--hair); border-radius: 14px; padding: 12px; }
+  .figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0 0; }
+  .card { background: var(--panel); border: 1px solid var(--hair); border-radius: 12px; padding: 18px; }
+  .card p { font-size: 14px; }
+  .card.warm { background: var(--panel-2); border-color: #3c3322; }
+  ul { margin: 8px 0 0; padding-left: 18px; color: var(--dim); font-size: 14px; }
+  li { margin: 0 0 7px; }
+  code { color: var(--ink); background: #0d1513; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 16px; }
+  .link { display: block; padding: 13px 14px; border: 1px solid var(--hair); border-radius: 8px; background: var(--panel); text-decoration: none; color: var(--ink-soft); font-size: 14px; }
+  .link b { color: var(--ink); display: block; font-size: 14px; }
+  .link:hover { border-color: var(--accent); }
+  footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--hair); color: var(--dim); font-size: 12px; }
+  @media (max-width: 560px) {
+    .wrap { padding: 28px 16px 48px; }
+    .btn { width: 100%; text-align: center; }
+    .figure { padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">Reputation Foundry · v0.1 reference implementation</p>
+  <hr class="rule">
+  <h1>A reputation system you can defend.</h1>
+  <p class="sub">A production-shaped template for building an AI reputation management system. Google-first, multi-tenant, consent-aware, and measured against a randomised holdout instead of a dashboard claim.</p>
+
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/curtisboadum/reputation-foundry">Open the repository</a>
+    <a class="btn" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/case-study.md">Read the case study</a>
+    <a class="btn" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/architecture.md">Architecture</a>
+    <a class="btn" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/runbook.md">Runbook</a>
+  </div>
+
+  <div class="note">
+    <strong>Template, not a turnkey SaaS.</strong> The full loop runs offline with simulators. Google Business Profile approval, live Twilio/Resend/Meta/Stripe credentials and real customer conversion are explicitly outside what has been proven. The repository states those limits next to the features they affect.
+  </div>
+
+  <div class="grid">
+    <div class="stat"><b>58/58</b><span>automated tests</span></div>
+    <div class="stat"><b>2</b><span>runtime dependencies</span></div>
+    <div class="stat"><b>~2,000/s</b><span>request creation, benchmark</span></div>
+    <div class="stat"><b>9.4 MB</b><span>database for 3,000 requests</span></div>
+    <div class="stat"><b>p = 0.87</b><span>honest null holdout result</span></div>
+  </div>
+
+  <div class="figure">
+    <img src="assets/architecture.svg" alt="Architecture diagram showing interfaces, policy engine, leased worker, external providers and SQLite storage">
+  </div>
+
+  <h2>What is actually here</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Policy as code</h3>
+      <p>No rating gate, incentive field or staff quota exists. Every customer gets the same link. The linter and retention job are part of the request path, not a checklist after it.</p>
+    </div>
+    <div class="card">
+      <h3>A complete lifecycle</h3>
+      <p>Idempotent intake, quiet-hour scheduling, one follow-up, opt-out, provider webhooks, Google sync, complaint SLA, drafts, human approval and reply publishing.</p>
+    </div>
+    <div class="card">
+      <h3>Measurement with a control</h3>
+      <p>Exact click-through, a labelled first-name heuristic and a 10% randomised holdout with a two-proportion test. The reporting layer can say “not enough data”.</p>
+    </div>
+    <div class="card">
+      <h3>Operating surface</h3>
+      <p>Worker lease, retries, dead-letter state, structured tick report, health/readiness/metrics endpoints, audit log, migrations and a verified backup path.</p>
+    </div>
+  </div>
+
+  <h2>What is deliberately not claimed</h2>
+  <div class="cols">
+    <div class="card warm">
+      <h3>Live provider certification</h3>
+      <p>Google, Twilio, Resend, Meta, Stripe and the LLM path have adapters and simulator tests. No live account was used, and Google approval is an external dependency.</p>
+    </div>
+    <div class="card warm">
+      <h3>Customer results</h3>
+      <p>The benchmark proves the measurement does not invent a lift. It does not prove conversion, revenue or market demand. That needs a real pilot.</p>
+    </div>
+    <div class="card warm">
+      <h3>Enterprise controls</h3>
+      <p>No MFA/SSO, agency console, customer self-service erasure or external penetration test. These are documented gaps, not hidden roadmap items.</p>
+    </div>
+  </div>
+
+  <h2>Read the proof</h2>
+  <div class="links">
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/case-study.md"><b>Case study</b>The brief, decisions, defects and evidence.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/engineering-notes.md"><b>Engineering notes</b>The bugs that changed the design.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/architecture.md"><b>Architecture</b>Data model, lifecycle and failure behaviour.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/benchmarks.md"><b>Benchmarks</b>Measured throughput, storage and caveats.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/compliance.md"><b>Compliance</b>Google/FTC mapping, consent and retention.</a>
+    <a class="link" href="https://github.com/curtisboadum/reputation-foundry/blob/main/docs/costs.md"><b>Unit economics</b>Cost per request, review, location and plan.</a>
+  </div>
+
+  <footer>
+    Copyright © 2026 Curtis Boadum. All rights reserved. Published for review and evaluation; no reuse is granted. Reputation Foundry and FlowAudit marks are not licensed for reuse.
+  </footer>
+</main>
+</body>
+</html>

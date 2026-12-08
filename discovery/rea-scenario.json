@@ -1,0 +1,25 @@
+{
+  "browser": {
+    "mode": "launch",
+    "executable_path": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "headless": true
+  },
+  "start_url": { "url": "https://gatherup.com/features" },
+  "environment": {
+    "viewport": { "width": 1280, "height": 900, "device_scale_factor": 1 },
+    "locale": "en-US",
+    "timezone": "UTC",
+    "color_scheme": "light",
+    "reduced_motion": "reduce",
+    "service_workers": "block"
+  },
+  "actions": [
+    { "step_id": "settle", "action": "wait_for_timeout", "duration_ms": 2500 }
+  ],
+  "capture": {
+    "at_end": ["dom", "screenshot", "url"],
+    "events": ["network", "page-errors"],
+    "network": { "request_body": false, "response_body": false, "header_values": false },
+    "limits": { "max_events": 4000, "max_network_transactions": 300 }
+  }
+}

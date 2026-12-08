@@ -1,0 +1,22 @@
+# Runtime state and local databases.
+node_modules/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Secrets and local configuration.
+.env
+.env.*
+!.env.example
+
+# Build and tool output.
+coverage/
+dist/
+*.log
+.DS_Store
+
+# Temporary assets.
+docs/assets/*.tmp

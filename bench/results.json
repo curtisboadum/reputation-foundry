@@ -1,0 +1,44 @@
+{
+  "measuredAt": "2026-12-08T10:29:12.573Z",
+  "requests": 3000,
+  "create": {
+    "totalMs": 1423,
+    "perSecond": 2108,
+    "perRequestMs": 0.474
+  },
+  "send": {
+    "totalSent": 2688,
+    "ticks": 28,
+    "tickP50Ms": 30.7,
+    "tickP95Ms": 37.5,
+    "perSecond": 3134
+  },
+  "click": {
+    "total": 900,
+    "perSecond": 9869
+  },
+  "sync": {
+    "ms": 2280,
+    "newReviews": 150,
+    "attributed": 150
+  },
+  "report": {
+    "ms": 4,
+    "sent": 2688,
+    "clickThrough": 0.3348,
+    "treatedRate": 0.0502,
+    "controlRate": 0.0481,
+    "lift": 0.0021,
+    "pValue": 0.8692
+  },
+  "storage": {
+    "bytes": 9863168,
+    "bytesPerRequest": 3288,
+    "megabytes": 9.41
+  },
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  }
+}
