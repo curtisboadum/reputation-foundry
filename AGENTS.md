@@ -2,6 +2,19 @@
 
 Read [README](README.md), [CONTEXT](CONTEXT.md) and [architecture](docs/architecture.md) before changing shared behaviour. The policy, consent, retention and tenant-isolation rules are product requirements, not implementation details.
 
+## Working process
+
+This repository follows the cross-project contract in `~/.AGENTS.md` and the `swarm-default` skill. For changes beyond a single reversible edit:
+
+1. Freeze the contract and split disjoint writable scopes before editing.
+2. Write the failing test first and keep the red output.
+3. Implement, then keep the green output.
+4. Run an independent fresh-context review; record findings and dispositions in [docs/reviews.md](docs/reviews.md).
+5. Re-run `npm run check` yourself. Run `npm run bench` only when a performance or capacity claim changes.
+6. Never report a review, test or measurement that was not actually run.
+
+`codebuff.json` runs `npm run check` after matching file changes. That is a verification gate, not a substitute for the independent review step.
+
 ## Where to go
 
 | Task | Read first | Then |

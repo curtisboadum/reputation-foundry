@@ -3,7 +3,7 @@
 [![CI](https://github.com/curtisboadum/reputation-foundry/actions/workflows/ci.yml/badge.svg)](https://github.com/curtisboadum/reputation-foundry/actions/workflows/ci.yml)
 ![Node 24+](https://img.shields.io/badge/node-24%2B-339933)
 ![SQLite WAL](https://img.shields.io/badge/sqlite-WAL-003B57)
-![Tests 58/58](https://img.shields.io/badge/tests-58%2F58-2ea44f)
+![Tests 60/60](https://img.shields.io/badge/tests-60%2F60-2ea44f)
 ![Status reference implementation](https://img.shields.io/badge/status-v0.1%20reference-E7B75F)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
 
@@ -103,7 +103,7 @@ The HTTP service and worker are separate processes sharing one SQLite database. 
 
 | Check | Result |
 |---|---|
-| `npm test` | **58/58 pass**, including policy, flow, security, billing, reporting, messaging and failure injection |
+| `npm test` | **60/60 pass**, including policy, flow, security, billing, reporting, messaging, foundation copy and failure injection |
 | `npm run typecheck` | Pass (`tsc --noEmit`, strict) |
 | `npm audit --omit=dev` | **0 vulnerabilities** on 2026-12-08 |
 | Load benchmark | 3,000 requests at **~2,000 creations/s**, **~2,900–3,140 sends/s**, 147–150 reviews synced and attributed in **~2.3 s**, **9.4 MB** database |
@@ -160,7 +160,7 @@ The seeded demo uses a fictional location, so the token redirect goes to a Googl
 
 ```text
 src/                  HTTP service, worker, policy, providers, billing, reporting, CLI
-tests/                58 tests against real SQLite, HTTP and provider simulators
+tests/                60 tests against real SQLite, HTTP and provider simulators
 bench/                Reproducible load/measurement benchmark and committed result
 discovery/            REA capture scenario and public-evidence artifact
 docs/                 Architecture, case study, engineering notes, runbook, security, costs

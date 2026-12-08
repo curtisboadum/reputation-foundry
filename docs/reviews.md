@@ -169,8 +169,8 @@ manufacture significance.
 ## Verification state after fixes
 
 - `npm run typecheck`: pass.
-- `npm test`: **58/58 pass**, including the new strict-retention assertion and the
-  security hardening.
+- `npm test`: **60/60 pass**, including the new strict-retention assertion, the
+  foundation regression test and the security hardening.
 - `npm run bench`: 3,000 requests, ~9.4 MB, null holdout result. Raw JSON is committed
   at [`bench/results.json`](../bench/results.json); regenerate with `npm run bench`.
 - `npm audit --omit=dev`: 0 vulnerabilities.

@@ -20,3 +20,6 @@ dist/
 
 # Temporary assets.
 docs/assets/*.tmp
+
+# Local swarm review workspace.
+review/

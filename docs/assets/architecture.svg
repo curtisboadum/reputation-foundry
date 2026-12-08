@@ -146,5 +146,5 @@
   <text class="tag" x="1118" y="757" fill="#0f766e">ONE WRITER · ONE FILE</text>
   <text class="caption" x="1118" y="775">measured 3.3 KB/request</text>
 
-  <text class="caption" x="54" y="806">Evidence: 58/58 tests · 3,000-request benchmark · live HTTP smoke · 0 runtime audit findings. See docs/case-study.md.</text>
+  <text class="caption" x="54" y="806">Evidence: 60/60 tests · 3,000-request benchmark · live HTTP smoke · 0 runtime audit findings. See docs/case-study.md.</text>
 </svg>
