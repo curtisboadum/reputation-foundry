@@ -291,7 +291,5 @@ docs files / 120 local links / 0 broken**.
 - Real conversion and holdout lift. The benchmark is synthetic and returns null
   on purpose.
 - Independent human review. The two OpenCode reviewers stalled before a verdict.
-- The Freebuff file-change hook. `codebuff.json` is configured, but the hook was
-  not observed firing in a fresh session; `npm run check` was run manually.
 - Multi-instance rate limiting, a 100-tenant soak test and SQLite file-level
   encryption. These remain accepted risks in [security.md](security.md).

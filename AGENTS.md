@@ -13,10 +13,6 @@ This repository follows the cross-project contract in `~/.AGENTS.md` and the `sw
 5. Re-run `npm run check` yourself. Run `npm run bench` only when a performance or capacity claim changes.
 6. Never report a review, test or measurement that was not actually run.
 
-`codebuff.json` is configured to run `npm run check` after matching file
-changes. That is a verification gate, not a substitute for the independent review
-step.
-
 ## Where to go
 
 | Task | Read first | Then |
