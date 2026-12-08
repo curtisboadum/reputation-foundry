@@ -41,6 +41,7 @@ The demo uses `GOOGLE_MODE=simulator`, `SMS_MODE=simulator`, `EMAIL_MODE=simulat
 ```bash
 curl -s http://localhost:8787/healthz
 curl -s http://localhost:8787/readyz
+npm run doctor   # what is configured, what is missing, what only a real call can prove
 
 curl -s -X POST http://localhost:8787/api/v1/service-events \
   -H "Authorization: Bearer rf_REPLACE_ME" \
@@ -146,8 +147,13 @@ git pull
 npm ci --omit=dev
 npm run migrate
 sudo systemctl restart reputation-foundry-web reputation-foundry-worker
+npm run doctor
 curl -fsS https://reviews.example.com/readyz
 ```
+
+The service refuses to boot when a live provider is enabled without its required
+variables. `npm run doctor` lists exactly which ones are missing before a restart
+surprises you.
 
 Migrations are additive and run on startup. A destructive migration must ship an explicit rollback note; none of the current migrations are destructive. Take a backup before every upgrade, not only the ones that look risky.
 
@@ -156,7 +162,7 @@ Migrations are additive and run on startup. A destructive migration must ship an
 | Endpoint | Auth | Use |
 |---|---|---|
 | `GET /healthz` | none | Liveness and uptime |
-| `GET /readyz` | none | Database writability |
+| `GET /readyz` | none | Database reachability plus live-provider readiness; returns 503 when a live mode is incomplete |
 | `GET /metrics` | `x-admin-token` | Prometheus text metrics |
 | `POST /internal/tick` | `x-admin-token` | Force one worker pass |
 

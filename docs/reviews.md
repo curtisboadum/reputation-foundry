@@ -157,11 +157,31 @@ both arms and reports a null result (latest run 0.00 pp, p=0.9986; earlier runs
 include +0.21 pp, p=0.87 and -0.06 pp, p=0.965), which is the honest demonstration
 that the measurement does not manufacture significance.
 
+## Maintainability audit (2026-12-08)
+
+A second review asked five specific questions about the repository: whether the
+HTTP entry point had become a monolith, whether rate limiting survived a restart,
+whether complaint exclusion biased the ask pool, whether regex could carry a
+compliance claim, and what "live integration" actually means without credentials.
+Each answer changed code and a test, not only prose.
+
+| # | Finding | Disposition |
+|---|---|---|
+| 38 | `src/server.ts` was 1,427 lines mixing HTTP plumbing, views, ten page surfaces, OAuth, the API and webhooks | Split into `http/` (context, router, responses, views, session, metrics, rate limiter) and one module per surface in `routes/`; `server.ts` is now the request lifecycle and startup only. Behaviour is pinned by the existing HTTP tests. |
+| 39 | Rate limiting lived in a process-level `Map`, so it reset on restart and multiplied across instances | Fixed-window counters in a `rate_limits` table (migration v4), keyed without the instance ID. New test proves two server instances share the bucket and a restart stays limited. |
+| 40 | Customers with an open complaint were excluded from requests, which left a pool biased toward happy customers | Removed `open_complaint` from eligibility. The invitation and private-feedback page are identical for everyone; complaints keep their own SLA. New flow test asserts an open complaint still produces a request. |
+| 41 | The outbound linter was the stated compliance guarantee, but a regex cannot prove a message compliant | Folding for zero-width characters, Cyrillic lookalikes and leetspeak; email subjects linted with the body; the compliance document now names the structural controls (fixed template registry, fail-closed queue, human reply approval) as the guarantee. New evasion test. |
+| 42 | "Live integrations" depended on credentials and approvals with no way to tell a complete deployment from a half-configured one | Added `src/readiness.ts` and `npm run doctor`: per-provider missing variables, explicit list of what the check cannot verify, non-zero exit when incomplete; `start()` refuses to boot, and `/readyz` returns 503, when a live mode is incomplete. Four readiness tests. |
+
+Deliberately not changed: the Google, carrier and payment approvals themselves.
+They are external, and the code now reports them as unverified instead of
+implying that configuration alone is validation.
+
 ## What remains unresolved
 
 | Question | Status | Consequence |
 |---|---|---|
-| Will Google approve multi-tenant OAuth? | External | Without it, no sync/replies; link collection still works |
+| Will Google approve multi-tenant OAuth? | External | Without it, no sync/replies; link collection still works. `npm run doctor` names the missing configuration but cannot request approval |
 | Is the WhatsApp template utility or marketing? | External | 7x cost difference |
 | What is real conversion and holdout lift? | Needs tenants | ROI claims are modelled, not measured |
 | Does 2h beat next-morning? | Needs A/B | Default is defensible, not proven |
@@ -172,9 +192,9 @@ that the measurement does not manufacture significance.
 ## Verification state after fixes
 
 - `npm run typecheck`: pass.
-- `npm test`: **67/67 pass**, including the strict-retention tombstone, global
-  opt-out, consent-history, attribution-window, token-encryption and
-  live-provider tests.
+- `npm test`: **74/74 pass**, including the strict-retention tombstone, global
+  opt-out, consent-history, attribution-window, token-encryption, shared
+  rate-limit and live-readiness tests.
 - `npm run bench`: 3,000 requests, ~10.2 MB, null holdout result. Raw JSON is committed
   at [`bench/results.json`](../bench/results.json); regenerate with `npm run bench`.
 - `npm audit --omit=dev`: 0 vulnerabilities.
@@ -207,8 +227,9 @@ OpenCode sessions rather than the sequential same-model passes above:
 
 TDD evidence: the two foundation tests fail on `efb2fb3`; after the cleanup they
 pass. The added cost assertions fail on `ab0b695` and pass on the current tree.
-Full gate at that commit: **60/60 tests**. The current suite is **67/67** after
-the full audit and the final token-encryption pass.
+Full gate at that commit: **60/60 tests**. The suite was **67/67** after the full
+audit and the token-encryption pass, and is **74/74** after the maintainability
+audit below.
 
 Raw reviewer output and red/green logs live in the local `review/` workspace and
 are not committed.

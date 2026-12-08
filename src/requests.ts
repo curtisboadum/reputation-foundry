@@ -288,9 +288,6 @@ export function createReviewRequest(db: Db, config: Config, input: CreateRequest
   const alreadyReviewed = db
     .prepare("SELECT 1 AS hit FROM requests WHERE customer_id = ? AND status = 'reviewed' LIMIT 1")
     .get(customer.id);
-  const openComplaint = db
-    .prepare("SELECT 1 AS hit FROM complaints WHERE customer_id = ? AND status IN ('open','acknowledged','escalated') LIMIT 1")
-    .get(customer.id);
 
   const decision = decideRequest({
     settings,
@@ -308,7 +305,6 @@ export function createReviewRequest(db: Db, config: Config, input: CreateRequest
     channel,
     consent: getConsent(db, tenant.id, customer.id, channel),
     suppressed: isSuppressed(db, tenant.id, channel, address),
-    activeComplaint: Boolean(openComplaint),
     alreadyReviewed: Boolean(alreadyReviewed),
     duplicateRequest: Boolean(duplicate),
     lastRequestAt: lastRequest?.last ?? null,
@@ -432,7 +428,7 @@ export function queueDueRequests(db: Db, config: Config, now = new Date()): numb
       unsubscribeToken: request.token,
     });
 
-    const violations = lintOutbound(built.body, request.channel as "sms" | "email" | "whatsapp");
+    const violations = lintOutbound(built.body, request.channel as "sms" | "email" | "whatsapp", built.subject ?? null);
     if (violations.length > 0) {
       db.prepare("UPDATE requests SET status = 'blocked_policy', reasons_json = ?, updated_at = ? WHERE id = ?").run(
         JSON.stringify(violations),

@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   lintOutbound,
   lintReply,
+  lintSubject,
   tenantSettings,
   type DecisionInput,
 } from "../src/policy.ts";
@@ -30,7 +31,6 @@ const baseInput = (overrides: Partial<DecisionInput> = {}): DecisionInput => ({
   channel: "sms",
   consent: { channel: "sms", status: "granted", basis: "express" },
   suppressed: false,
-  activeComplaint: false,
   alreadyReviewed: false,
   duplicateRequest: false,
   lastRequestAt: null,
@@ -74,6 +74,20 @@ test("linter blocks incentives, rating influence, conditional asks and pressure"
     const violations = lintOutbound(`${text} https://example.com/r/abc Reply STOP to opt out`, "sms");
     assert.ok(violations.length > 0, text);
   }
+});
+
+test("the linter folds lookalikes and leetspeak instead of trusting the literal string", () => {
+  const evasive = [
+    "Leave us a 5 st@r review and get a g1ft c4rd",
+    "Please write a p\u043esitive review",
+    "Leave us a 5\u200b star review",
+  ];
+  for (const text of evasive) {
+    const violations = lintOutbound(`${text} https://example.com/r/abc Reply STOP to opt out`, "sms");
+    assert.ok(violations.length > 0, `${text}: ${violations.join(",")}`);
+  }
+  assert.deepEqual(lintSubject("How did we do?"), []);
+  assert.ok(lintSubject("Get a $20 voucher for your 5 star review").length >= 2);
 });
 
 test("linter requires links and an opt-out on SMS and WhatsApp", () => {
@@ -155,7 +169,6 @@ test("suppression, cooldown, duplicate, complaint and caps all block", () => {
     [{ suppressed: true }, "suppressed"],
     [{ lastRequestAt: "2026-05-20T00:00:00.000Z" }, "cooldown"],
     [{ duplicateRequest: true }, "duplicate_request"],
-    [{ activeComplaint: true }, "open_complaint"],
     [{ alreadyReviewed: true }, "already_reviewed"],
     [{ dailySentCount: 50 }, "daily_cap"],
     [{ monthlySentCount: 300, monthlyLimit: 300 }, "plan_limit"],

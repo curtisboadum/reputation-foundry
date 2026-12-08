@@ -3,7 +3,7 @@
 [![CI](https://github.com/curtisboadum/reputation-foundry/actions/workflows/ci.yml/badge.svg)](https://github.com/curtisboadum/reputation-foundry/actions/workflows/ci.yml)
 ![Node 24+](https://img.shields.io/badge/node-24%2B-339933)
 ![SQLite WAL](https://img.shields.io/badge/sqlite-WAL-003B57)
-![Tests 67/67](https://img.shields.io/badge/tests-67%2F67-2ea44f)
+![Tests 74/74](https://img.shields.io/badge/tests-74%2F74-2ea44f)
 ![Template v0.1](https://img.shields.io/badge/template-v0.1-E7B75F)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
 
@@ -45,8 +45,8 @@ This repository is the foundation for that system, not a mock-up of one:
 | Complaints | Auto-open from 1–2 star public reviews or private negative feedback; SLA, acknowledgement, escalation, resolution |
 | Reporting | Funnel, source mix, ratings, topics, complaint load and holdout lift, all tenant/location scoped |
 | Billing | Per-tenant request/location caps, trial state, Stripe Checkout and signed webhooks; simulator |
-| Operations | Lease-based worker, retry/backoff, dead-letter state, `/healthz`, `/readyz`, `/metrics`, audit log, `VACUUM INTO` backup |
-| Security | scrypt passwords, hashed sessions, CSRF + Origin checks, API-key pepper, AES-256-GCM provider tokens, webhook HMACs |
+| Operations | Lease-based worker, retry/backoff, dead-letter state, `/healthz`, `/readyz`, `/metrics`, `npm run doctor`, audit log, `VACUUM INTO` backup |
+| Security | scrypt passwords, hashed sessions, CSRF + Origin checks, API-key pepper, AES-256-GCM provider tokens, webhook HMACs, database-backed rate limits |
 
 ## The five design decisions that matter
 
@@ -103,7 +103,7 @@ The HTTP service and worker are separate processes sharing one SQLite database. 
 
 | Check | Result |
 |---|---|
-| `npm test` | **67/67 pass**, including policy, flow, security, billing, reporting, messaging, foundation copy and failure injection |
+| `npm test` | **74/74 pass**, including policy, flow, security, billing, reporting, messaging, readiness, foundation copy and failure injection |
 | `npm run typecheck` | Pass (`tsc --noEmit`, strict) |
 | `npm audit --omit=dev` | **0 vulnerabilities** on 2026-12-08 |
 | Load benchmark | 3,000 requests at **~1,700–2,100 creations/s**, **~2,700–3,100 sends/s**, 147–150 reviews synced and attributed in **~2.5 s**, **10.2 MB** database |
@@ -121,6 +121,7 @@ Requires **Node 24+** (tested on Node 26.13.1). SQLite is built into Node; no da
 ```bash
 npm ci
 cp .env.example .env
+npm run doctor     # configuration and provider-readiness report
 npm run seed
 npm run start      # terminal 1 — http://localhost:8787
 npm run worker     # terminal 2
@@ -159,8 +160,8 @@ The seeded demo uses a fictional location, so the token redirect goes to a Googl
 ## Repository map
 
 ```text
-src/                  HTTP service, worker, policy, providers, billing, reporting, CLI
-tests/                67 tests against real SQLite, HTTP and provider simulators
+src/                  HTTP service (routes/, http/), worker, policy, providers, billing, reporting, CLI
+tests/                74 tests against real SQLite, HTTP and provider simulators
 bench/                Reproducible load/measurement benchmark and committed result
 discovery/            REA capture scenario and public-evidence artifact
 docs/                 Architecture, case study, engineering notes, runbook, security, costs

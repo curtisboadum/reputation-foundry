@@ -79,7 +79,6 @@ export type DecisionInput = {
   channel: Channel;
   consent: ConsentRow;
   suppressed: boolean;
-  activeComplaint: boolean;
   alreadyReviewed: boolean;
   duplicateRequest: boolean;
   lastRequestAt: string | null;
@@ -122,7 +121,10 @@ export function decideRequest(input: DecisionInput): Decision {
   if (input.suppressed) blockers.push("suppressed");
   if (input.duplicateRequest) blockers.push("duplicate_request");
   if (input.alreadyReviewed) blockers.push("already_reviewed");
-  if (input.activeComplaint) blockers.push("open_complaint");
+  // An open complaint is deliberately not a blocker. Excluding complainants
+  // would leave only the customers most likely to be positive in the ask pool,
+  // which is selective solicitation. Complaints get their own SLA; the review
+  // invitation is identical for every consented customer.
   if (input.dailySentCount >= input.dailyCap) blockers.push("daily_cap");
   if (input.monthlySentCount >= input.monthlyLimit) blockers.push("plan_limit");
 
@@ -181,13 +183,61 @@ const REQUESTED_CONTENT =
 
 const URL_PATTERN = /https?:\/\/[^\s<>"')]+/gi;
 
-export function lintOutbound(text: string, channel: Channel): string[] {
+/**
+ * Unicode and leetspeak folding. The linter is a pre-filter, not a proof: a
+ * human can always phrase a violation in a way a pattern misses. Folding closes
+ * the cheap evasions (zero-width characters, Cyrillic lookalikes, "g1ft c4rd",
+ * "5 st@r") so the same rules apply to what a reader actually sees.
+ */
+const LOOKALIKES: Record<string, string> = {
+  "\u0430": "a",
+  "\u0435": "e",
+  "\u043e": "o",
+  "\u0440": "p",
+  "\u0441": "c",
+  "\u0445": "x",
+  "\u0456": "i",
+  "\u04bb": "h",
+  "\u0501": "d",
+};
+const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b" };
+
+function variants(text: string): string[] {
+  const base = text
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, "")
+    .replace(/[\u0430\u0435\u043e\u0440\u0441\u0445\u0456\u04bb\u0501]/g, (char) => LOOKALIKES[char] ?? char);
+  const deleet = base
+    .replace(/[@$]/g, (char) => (char === "@" ? "a" : "s"))
+    .replace(/[0134578]/g, (char) => LEET[char] ?? char);
+  const compact = deleet.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return [text, base, deleet, compact];
+}
+
+function matches(pattern: RegExp, text: string): boolean {
+  return variants(text).some((variant) => pattern.test(variant));
+}
+
+export function lintSubject(subject: string): string[] {
   const violations: string[] = [];
-  if (INCENTIVE.test(text)) violations.push("incentive_language");
-  if (RATING_INFLUENCE.test(text)) violations.push("rating_influence");
-  if (CONDITIONAL.test(text)) violations.push("conditional_ask");
-  if (PRESSURE.test(text)) violations.push("on_premises_pressure");
-  if (REQUESTED_CONTENT.test(text)) violations.push("requested_content");
+  if (matches(INCENTIVE, subject)) violations.push("incentive_language");
+  if (matches(RATING_INFLUENCE, subject)) violations.push("rating_influence");
+  if (matches(CONDITIONAL, subject)) violations.push("conditional_ask");
+  return violations;
+}
+
+export function lintOutbound(text: string, channel: Channel, subject?: string | null): string[] {
+  const violations: string[] = [];
+  if (matches(INCENTIVE, text)) violations.push("incentive_language");
+  if (matches(RATING_INFLUENCE, text)) violations.push("rating_influence");
+  if (matches(CONDITIONAL, text)) violations.push("conditional_ask");
+  if (matches(PRESSURE, text)) violations.push("on_premises_pressure");
+  if (matches(REQUESTED_CONTENT, text)) violations.push("requested_content");
+  if (subject) {
+    for (const violation of lintSubject(subject)) {
+      if (!violations.includes(violation)) violations.push(violation);
+    }
+  }
 
   const urls = text.match(URL_PATTERN) ?? [];
   const limit = channel === "email" ? 2 : 1;

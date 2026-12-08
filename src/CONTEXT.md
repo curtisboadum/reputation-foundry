@@ -9,7 +9,7 @@
 
 ## Process
 
-`server.ts` owns HTTP, the admin UI, public review pages, OAuth callbacks and webhooks. `worker.ts` owns the leased tick, queue, sends, sync, drafts, complaints and retention. Shared modules hold the policy engine, schemas, provider adapters, reporting, billing and cryptography.
+`server.ts` owns only the request lifecycle (body limit, rate-limit gate, auth lookup, error rendering) and startup. Route modules under `routes/` own one surface each: health, auth/setup, dashboard, reviews, requests, complaints, locations, settings, onboarding, public token pages, OAuth, the JSON API, provider webhooks and internal metrics. `http/` holds the shared context, router, responses, views, session handling, metrics and the SQLite-backed rate limiter. `worker.ts` owns the leased tick, queue, sends, sync, drafts, complaints and retention. Shared modules hold the policy engine, schemas, provider adapters, reporting, billing, readiness and cryptography.
 
 The process is intentionally boring: no framework, no ORM, no build step, no service mesh. SQL is explicit and bound. Provider adapters are selected by environment and default to simulators. All tenant queries are scoped by `tenant_id`.
 

@@ -28,7 +28,7 @@ This is **not** a hosted service. It runs locally with simulators by default. Li
 | Policy implementation | [src/policy.ts](src/policy.ts) |
 | Request lifecycle | [src/requests.ts](src/requests.ts) |
 | Google sync, attribution and retention | [src/google.ts](src/google.ts) |
-| HTTP surface | [src/server.ts](src/server.ts) |
+| HTTP surface | [src/server.ts](src/server.ts), [src/routes/](src/routes/), [src/http/](src/http/) |
 | Worker and recovery | [src/worker.ts](src/worker.ts) |
 
 ## Scope

@@ -324,6 +324,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  bucket_key TEXT NOT NULL,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (bucket_key, window_start)
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start);
 `;
 
 const MIGRATIONS: { version: number; sql: string }[] = [
@@ -357,6 +365,20 @@ const MIGRATIONS: { version: number; sql: string }[] = [
         purged_at TEXT NOT NULL,
         PRIMARY KEY (tenant_id, google_review_id)
       );
+    `,
+  },
+  // Rate limiting moved out of process memory so the limit survives a restart
+  // and is shared by every instance using the same database.
+  {
+    version: 4,
+    sql: `
+      CREATE TABLE IF NOT EXISTS rate_limits (
+        bucket_key TEXT NOT NULL,
+        window_start INTEGER NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY (bucket_key, window_start)
+      );
+      CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON rate_limits(window_start);
     `,
   },
 ];

@@ -26,13 +26,23 @@ jurisdiction and a review of the tenant's own consent notices.
    synthetic review rows are written, no scraping.
 4. **No selective solicitation.** Eligibility is based on a completed service
    event and consent, never on predicted rating or staff judgement. The 10%
-   holdout is random, not rating-based.
+   holdout is random, not rating-based. An open complaint is also **not** an
+   exclusion: if complainants were removed from the pool, the remaining pool
+   would be the customers most likely to be positive. The invitation asks for an
+   honest review, not a favourable one, and the private feedback page is offered
+   to everyone. Complaints are handled on their own SLA instead.
 5. **No pressure.** No staff quotas, no "ask again until they review", one
    reminder maximum, quiet hours, and a global opt-out.
 
 The linter is deliberately conservative. It can produce false positives (for
 example, a legitimate "we do not offer compensation" sentence). A human can edit
 the template, but cannot disable the prohibitions through tenant settings.
+
+Text is normalised before matching (Unicode NFKC, zero-width characters removed,
+Cyrillic lookalikes folded, common leetspeak decoded) so `5 st@r`, `g1ft c4rd`
+and a zero-width `5 star` are caught by the same rules. This raises the cost of
+casual evasion; it does not make the check complete. A novel phrasing in any
+language can still miss every pattern.
 
 ## 3. Consent model
 
@@ -71,6 +81,25 @@ Every outbound message is linted before it is queued:
 The default templates identify the business and the sender. That is a template
 rule, not a linter rule; a custom template that omits the name would pass the
 linter, so operators should keep the stock wording or review edits manually.
+
+### Why a regex check is not the guarantee
+
+A pattern match cannot prove a message is compliant. The structural controls
+are what make the claim defensible:
+
+- Outbound request bodies come only from the reviewed template registry in
+  `messaging.ts`; a tenant cannot author a free-form message body. Tenant text
+  is limited to the sender name and signature and is linted after substitution.
+- Email subjects are linted with the body; a subject cannot carry the incentive
+  or rating language that the body would reject.
+- A message that fails the linter is never sent. It is stored as
+  `blocked_policy` with the violations and an audit entry.
+- Replies are drafted, not published: a human approves them unless the tenant
+  explicitly enables auto-publish, and auto-publish still requires a 4★+ review,
+  no open complaint, and a clean reply linter.
+- The linter is a pre-filter that catches cheap evasions. The compliance claim is
+  the combination of fixed templates, a fail-closed queue and human approval, not
+  the regex alone.
 
 Reply linting is separate: no incentives or compensation, no rating influence,
 no unqualified promises, no personal data, no links. A reply that fails cannot be

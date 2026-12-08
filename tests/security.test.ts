@@ -187,6 +187,27 @@ test("a flood of requests is rate limited", async () => {
   }
 });
 
+test("rate limits are shared across instances and survive a restart", async () => {
+  const f = makeFixture({ rateLimit: { windowSeconds: 60, max: 2 } });
+  const first = await listen(f);
+  const second = await listen(f);
+  try {
+    assert.equal((await fetch(`${first.base}/healthz`)).status, 200);
+    assert.equal((await fetch(`${second.base}/healthz`)).status, 200);
+    assert.equal((await fetch(`${first.base}/healthz`)).status, 429);
+  } finally {
+    await first.close();
+    await second.close();
+  }
+
+  const restarted = await listen(f);
+  try {
+    assert.equal((await fetch(`${restarted.base}/healthz`)).status, 429);
+  } finally {
+    await restarted.close();
+  }
+});
+
 test("a deleted session cannot be replayed", async () => {
   const f = makeFixture();
   const user = createUser(f.db, f.tenant.id, "second@acme.test", "test-password-123");

@@ -16,6 +16,7 @@
     "costs": "node src/cli.ts costs",
     "backup": "node --env-file-if-exists=.env src/cli.ts backup",
     "bench": "node bench/load.ts",
+    "doctor": "node --env-file-if-exists=.env src/doctor.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "docs:check": "node scripts/check-docs.mjs",

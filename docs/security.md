@@ -16,21 +16,21 @@ unsafe redirects, denial of service, backup theft, and data retained past policy
 | Area | Control | Evidence |
 |---|---|---|
 | Passwords | scrypt (N=16384 default), 16-byte salt, 64-byte hash, timing-safe compare | `util.ts`, auth tests |
-| Sessions | 32-byte random token, only SHA-256 hash stored; HttpOnly, SameSite=Lax, Secure in production; absolute expiry | `server.ts`, `security.test.ts` |
+| Sessions | 32-byte random token, only SHA-256 hash stored; HttpOnly, SameSite=Lax, Secure in production; absolute expiry | `http/auth.ts`, `security.test.ts` |
 | CSRF | Per-session secret, hidden `_csrf`, origin check on state-changing form posts | security tests |
 | API keys | 32-byte secret, prefix for lookup, SHA-256(secret + server pepper) stored, never recoverable | `onboarding.ts`, API tests |
-| Login throttling | 10 attempts / 15 min / IP, plus global HTTP rate limit | server |
+| Login throttling | 10 attempts / 15 min / IP, plus global HTTP rate limit | `http/rate-limit.ts` |
 | Tenant isolation | Every query is scoped by `tenant_id`; cross-tenant IDs return 404, not 403 | security tests |
 | SQL injection | All values are bound parameters; dynamic SQL is limited to fixed column fragments | code review |
 | XSS | All HTML interpolation uses `escapeHtml`; JSON content type on API | security test with `<script>` |
-| Open redirect | `/r/:token` redirects only to the stored Google review URL or a `placeid` URL; no user-supplied redirect parameter | `server.ts` |
+| Open redirect | `/r/:token` redirects only to the stored Google review URL or a `placeid` URL; no user-supplied redirect parameter | `routes/public.ts` |
 | Tokens | 24-byte base64url request tokens (shared by the review, feedback and unsubscribe links); 32-byte session tokens; unique indexes | schema |
 | Provider secrets | AES-256-GCM, random 96-bit IV, auth tag, versioned envelope; 32-byte key from env | `secrets.ts` |
 | Webhooks | Twilio HMAC-SHA1, Stripe HMAC-SHA256 with 5-min window, Resend Svix HMAC, WhatsApp `X-Hub-Signature-256`, Google Pub/Sub shared token | `security.test.ts` |
 | Fail closed | Live Twilio/Resend/WhatsApp/Stripe modes reject unsigned or unconfigured webhooks | server guard |
 | Retention | Review name/comment/sentiment purged at 30 days; complaint summaries never copy review text; strict mode deletes the row | retention tests |
 | Audit | Logins, key creation, request lifecycle, replies, complaints, billing | `audit_log` |
-| Rate limiting | Per-instance sliding window; login stricter than general HTTP | server |
+| Rate limiting | Fixed window in the shared SQLite database; survives restart and coordinates every process on that database; login stricter than general HTTP | `http/rate-limit.ts`, `security.test.ts` |
 | Dependencies | Two runtime packages; `npm audit --omit=dev` reports 0 vulnerabilities on 2026-12-08 | audit output |
 | Backups | `VACUUM INTO` snapshot; operator must encrypt and expire on the 30-day schedule | CLI + deploy.md |
 
@@ -46,7 +46,8 @@ unsafe redirects, denial of service, backup theft, and data retained past policy
 - HTML in a review comment is escaped, not executed;
 - Twilio webhooks reject a bad signature and accept a valid one;
 - Stripe live webhooks reject an unsigned event and accept a correctly signed one;
-- a flood of login attempts is rate limited;
+- a flood of requests is rate limited, the window is shared by two server
+  instances, and it survives a restart;
 - a deleted session cannot be replayed;
 - review content is not exposed after the retention purge.
 
@@ -64,8 +65,10 @@ These are real; they are listed so a buyer does not discover them after signing.
    UI checks write permission broadly, not per resource. A viewer is read-only;
    an admin can do everything an owner can except billing/tenant settings in
    intent, not enforcement.
-3. **Rate limiting is per process and in memory.** It resets on restart and does
-   not coordinate across instances. Fine for one VPS; move to Redis if scaled.
+3. **Rate limiting is shared through one database, not a distributed store.** It
+   survives a restart and coordinates every process using the same SQLite file,
+   but two deployments with separate databases do not share counters. Move to
+   Redis if the service is split across regions or databases.
 4. **Access logs can capture review tokens.** `/r/:token` is a URL. Caddy access
    logging is off by default, but if enabled, redact the path or exclude `/r/`,
    `/f/` and `/u/`. The tokens are not passwords but they reveal a customer's

@@ -11,6 +11,7 @@ import {
   upsertServiceEvent,
 } from "../src/requests.ts";
 import { attributeReview } from "../src/google.ts";
+import { createComplaint } from "../src/complaints.ts";
 import type { MessageRow, RequestRow, ReviewRow } from "../src/types.ts";
 
 test("a completed job becomes one request, one message, a click and an attributed review", async () => {
@@ -155,6 +156,24 @@ test("opt-out suppresses an address across tenants", () => {
   });
   assert.equal(result.created, false);
   assert.ok(result.blockers.includes("suppressed"), result.blockers.join(","));
+});
+
+test("an open complaint does not remove a customer from the ask pool", () => {
+  const f = makeFixture();
+  const customer = addCustomer(f, { name: "Recent Complainant", phone: "0412 999 000" });
+  createComplaint(f.db, {
+    tenantId: f.tenant.id,
+    locationId: f.location.id,
+    customerId: customer.id,
+    source: "private_feedback",
+    rating: 1,
+    text: "Late, rude and left a mess.",
+  });
+
+  // Excluding complainants would leave a pool biased toward happy customers.
+  const job = addJob(f, customer, { externalId: "job-with-open-complaint" });
+  assert.ok(job.requestId, job.blockers.join(","));
+  assert.deepEqual(job.blockers, []);
 });
 
 test("a review outside the 14-day attribution window is not name-matched", () => {

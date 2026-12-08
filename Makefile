@@ -1,4 +1,4 @@
-.PHONY: install check typecheck test audit docs demo bench seed start worker costs backup clean
+.PHONY: install check typecheck test audit docs demo bench seed start worker costs backup clean doctor
 
 install:
 	npm ci
@@ -35,6 +35,9 @@ worker:
 
 costs:
 	npm run costs
+
+doctor:
+	npm run doctor
 
 backup:
 	npm run backup

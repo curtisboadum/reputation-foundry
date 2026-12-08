@@ -104,7 +104,7 @@ The build is only useful if the claims can be checked.
 
 | Claim | Evidence | Result |
 |---|---|---|
-| The core behaviour is covered | `npm test` | **67/67 pass** across 8 suites |
+| The core behaviour is covered | `npm test` | **74/74 pass** across 9 suites |
 | The code is type-safe | `npm run typecheck` | Strict `tsc --noEmit` passes |
 | Runtime dependencies are clean | `npm audit --omit=dev` | **0 vulnerabilities** on 2026-12-08 |
 | The request path is fast | `npm run bench` | 3,000 requests in ~1.7 s, **~1,700/s** |
