@@ -1,6 +1,6 @@
 # Case study: a reputation system built to survive its own policy review
 
-> **Status:** v0.1 reference implementation. The simulator path is complete and tested. Live Google, messaging, billing and LLM integrations are implemented behind adapters but not live-certified. Conversion and holdout lift are not customer measurements.
+> **Scope:** v0.1 reference implementation. The simulator path is complete and tested. Live Google, messaging, billing and LLM integrations use the same adapters when credentials and approval are in place. Conversion and holdout lift use synthetic data in the benchmark, not customer data.
 
 ## The brief
 
@@ -143,7 +143,7 @@ The review also found that personalisation lowercased names, a follow-up insert 
 
 At the modelled 60% SMS / 30% email / 10% WhatsApp mix, variable cost is **$44.32 per 1,000 requests** and **$0.37 per expected review** at 12% conversion.
 
-Infrastructure is roughly **$7/month** for a 2 vCPU / 2 GB VPS. Messaging is the variable cost, not compute: one VPS, one SQLite file, two Node processes and two runtime dependencies. Support time is the largest operational variable; at 60 minutes per deployment per month it dominates the provider bill.
+Infrastructure is roughly **$7/month** for a 2 vCPU / 2 GB VPS. Messaging is the variable cost, not compute: one VPS, one SQLite file, two Node processes and two runtime dependencies. Support time is the largest operational variable: at 60 minutes per deployment per month it is about two-thirds of the 1,000-request provider bill, and it dominates at low volume.
 
 The honest cost statement is: **the number is driven by provider rates and the request-to-review conversion assumption; both must be replaced with real deployment data.** Full derivation: [costs.md](costs.md).
 

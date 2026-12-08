@@ -77,7 +77,7 @@ export function costTable(): string {
   lines.push("");
   lines.push(`Provider rates as of ${DEFAULT_COST_MODEL.asOf}. All figures USD, excluding sales tax.`);
   lines.push("");
-  lines.push("| Volume | Messaging | AI | Total | Per request | Per 1,000 | Cost per review (12% conv.) |");
+  lines.push("| Volume | Messaging | AI | Variable total | Per request | Per 1,000 | Cost per review (12% conv.) |");
   lines.push("|---|---|---|---|---|---|---|");
   for (const volume of [100, 300, 500, 1000, 5000, 10000]) {
     const c = computeRequestCost(volume);
@@ -91,12 +91,18 @@ export function costTable(): string {
   lines.push("| SMS share | Cost per 1,000 requests |");
   lines.push("|---|---|");
   for (const share of [0, 0.25, 0.6, 1]) {
-    const model: CostModel = { ...DEFAULT_COST_MODEL, sms: { ...DEFAULT_COST_MODEL.sms, share }, email: { ...DEFAULT_COST_MODEL.email, share: 1 - share } };
+    const remaining = 1 - share;
+    const model: CostModel = {
+      ...DEFAULT_COST_MODEL,
+      sms: { ...DEFAULT_COST_MODEL.sms, share },
+      email: { ...DEFAULT_COST_MODEL.email, share: remaining * 0.75 },
+      whatsapp: { ...DEFAULT_COST_MODEL.whatsapp, share: remaining * 0.25 },
+    };
     lines.push(`| ${Math.round(share * 100)}% | ${formatMoney(computeRequestCost(1000, model).totalCents)} |`);
   }
   lines.push("");
   lines.push(
-    `Support is modelled at ${DEFAULT_COST_MODEL.support.minutesPerDeploymentMonth} minutes per deployment per month at $${(DEFAULT_COST_MODEL.support.hourlyCents / 100).toFixed(0)}/h; at longer support times it dominates the provider costs above.`,
+    `Variable cost only. Infrastructure is $${(DEFAULT_COST_MODEL.infrastructure.monthlyCents / 100).toFixed(0)}/month and support is $${((DEFAULT_COST_MODEL.support.minutesPerDeploymentMonth / 60) * (DEFAULT_COST_MODEL.support.hourlyCents / 100)).toFixed(2)} at ${DEFAULT_COST_MODEL.support.minutesPerDeploymentMonth} minutes; at 100 requests/month the fixed costs dominate.`,
   );
   lines.push("");
   return lines.join("\n");

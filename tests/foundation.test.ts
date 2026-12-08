@@ -42,6 +42,11 @@ test("public documentation carries no legacy brand or pricing-tier copy", () => 
 
 test("cost output and plan definitions expose no monetary plan pricing", () => {
   const output = costTable();
+  assert.match(output, /\| 0% \| \$3\.58 \|/);
+  assert.match(output, /\| 25% \| \$20\.55 \|/);
+  assert.match(output, /\| 60% \| \$44\.32 \|/);
+  assert.match(output, /\| 100% \| \$71\.48 \|/);
+  assert.match(output, /Variable total/);
   assert.doesNotMatch(output, /\b(Starter|Growth|Scale)\b/);
   assert.doesNotMatch(output, /gross margin|break-even|revenue model/i);
   for (const plan of Object.values(PLANS)) {

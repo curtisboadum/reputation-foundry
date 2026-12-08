@@ -4,7 +4,7 @@
 ![Node 24+](https://img.shields.io/badge/node-24%2B-339933)
 ![SQLite WAL](https://img.shields.io/badge/sqlite-WAL-003B57)
 ![Tests 60/60](https://img.shields.io/badge/tests-60%2F60-2ea44f)
-![Status reference implementation](https://img.shields.io/badge/status-v0.1%20reference-E7B75F)
+![Template v0.1](https://img.shields.io/badge/template-v0.1-E7B75F)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-2ea44f)
 
 **A production-shaped template for building an AI reputation management system.** It is Google-first, multi-tenant, and built around a policy engine that makes review gating, incentives, staff quotas and duplicate asks structurally impossible. The full request, review, complaint and billing loop runs offline against simulators, with measured tests and a real benchmark behind it.
@@ -13,7 +13,7 @@
 
 > **What this is:** a working reference implementation and starting point for a reputation product. It gives you the data model, policy layer, request lifecycle, provider boundaries, AI-assisted reply workflow, worker, admin UI, API, billing model, tests and operating documentation.
 >
-> **What this is not:** a turnkey SaaS, a multi-platform review suite, or proof of live Google approval. Google Business Profile access, messaging accounts, Stripe and an LLM endpoint require credentials or approval. Conversion and holdout lift require real tenants. Every one of those boundaries is documented in the [case study](docs/case-study.md).
+> **What it needs:** Google Business Profile approval and OAuth credentials for live sync, provider credentials for live messaging and billing, and real tenants for conversion and holdout evidence. The [case study](docs/case-study.md) records those boundaries.
 
 ![Reputation Foundry architecture](docs/assets/architecture.svg)
 
@@ -185,7 +185,7 @@ Each working folder has its own `CONTEXT.md` naming its inputs, job, output and 
 | [Benchmarks](docs/benchmarks.md) | Method, measured throughput, storage, capacity and caveats |
 | [Operating costs](docs/costs.md) | Provider rates, cost per request and per review |
 | [Comparison](docs/comparison.md) | Competitor mechanisms and the narrower v1 bet |
-| [Reviews](docs/reviews.md) | Six adversarial review passes and the defects they found |
+| [Reviews](docs/reviews.md) | Adversarial review passes and the defects they found |
 | [Deployment](docs/deploy.md) | Single-VPS systemd/Caddy deployment, health checks and backups |
 
 ## Licence

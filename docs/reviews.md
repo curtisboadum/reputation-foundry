@@ -1,4 +1,4 @@
-# Independent review passes
+# Review passes
 
 No sub-agent runtime was available in this environment, so the reviews were run
 as sequential adversarial passes by the same model, each with a different lens and
@@ -176,3 +176,34 @@ manufacture significance.
 - `npm audit --omit=dev`: 0 vulnerabilities.
 - Live providers, Google approval and real-customer conversion remain untested and
   are labelled as such throughout.
+
+## Foundation cleanup review (2026-12-08)
+
+The post-publication cleanup (`0838b1c`) was reviewed by two fresh-context
+OpenCode sessions rather than the sequential same-model passes above:
+
+- **Reviewer 1, documentation:** read the five public documents and returned
+  eight findings.
+- **Reviewer 2a, code:** read the plan, billing, CLI and server diff and returned
+  **no findings** in its scope. It stated that it did not inspect Stripe
+  internals, run the suite or check every consumer of the removed field.
+- A cost-only 2b pass stalled before returning a verdict, so it is not counted.
+  The integrator re-ran the full gate and the cost generator instead.
+
+| Finding | Disposition |
+|---|---|
+| Variable-cost table was labelled as a total and hid the fixed infrastructure and support | Fixed: columns now say variable, with the fixed-cost example |
+| SMS sensitivity double-counted the WhatsApp share, and the US comparison overstated the saving | Fixed: non-SMS volume is split 75/25; 3.7x on the full rate, about 6x before carrier fees |
+| The support claim was not qualified by volume | Fixed: stated at low volume and at 1,000 requests |
+| The project page implied credentials alone were enough for live providers | Fixed: credentials and approvals |
+| The page title claimed independence the disclosure denied | Fixed: titled "Review passes" |
+| The social card used an SVG, which major platforms do not render | Fixed: 1200x630 PNG |
+| Case study and review page still carried evidence boundaries | Accepted with reason: the requested README section is removed; the case study keeps its evidence scope, because deleting it would create over-claims |
+| The template is still tied to one identity | Rejected with reason: the request was to remove the prior brand, not the Reputation Foundry identity |
+
+TDD evidence: the two foundation tests fail on `efb2fb3`; after the cleanup they
+pass. The added cost assertions fail on `ab0b695` and pass on the current tree.
+Full gate: **60/60 tests**, strict typecheck, 0 broken local links.
+
+Raw reviewer output and red/green logs live in the local `review/` workspace and
+are not committed.

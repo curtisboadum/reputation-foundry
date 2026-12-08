@@ -24,9 +24,9 @@ old/assumed figure. Meta's current Australian utility rate is **$0.0113**, a 2.5
 difference. Marketing classification would be **$0.0842**, so the template
 category must be confirmed before the number is used in a contract.
 
-## 2. Cost per volume
+## 2. Variable cost per volume
 
-| Requests/month | Messaging | AI | Total | Per request | Per 1,000 | Per review at 12% |
+| Requests/month | Messaging | AI | Variable total | Per request | Per 1,000 | Per review at 12% |
 |---|---|---|---|---|---|---|
 | 100 | $4.42 | $0.01 | $4.43 | $0.04 | $44.32 | $0.37 |
 | 300 | $13.27 | $0.02 | $13.30 | $0.04 | $44.32 | $0.37 |
@@ -35,20 +35,28 @@ category must be confirmed before the number is used in a contract.
 | 5,000 | $221.20 | $0.40 | $221.60 | $0.04 | $44.32 | $0.37 |
 | 10,000 | $442.40 | $0.80 | $443.20 | $0.04 | $44.32 | $0.37 |
 
-**Headline: $44.32 per 1,000 review requests, $0.37 per expected review.**
+**Headline: $44.32 per 1,000 review requests, $0.37 per expected review in
+variable cost.**
+
+Infrastructure ($7/month) and support ($7.50 at 15 minutes) are fixed per
+deployment, not per request. At 100 requests/month they dominate: $4.43 variable
+plus $14.50 fixed is about **$18.93**. At 1,000 requests the all-in month is
+about **$58.82**.
 
 ## 3. Sensitivity: SMS is the cost
 
 | SMS share | Cost per 1,000 requests |
 |---|---|
-| 0% (email/WhatsApp only) | $2.11 |
-| 25% | $19.73 |
-| 60% (model) | $44.41 |
-| 100% | $72.61 |
+| 0% (email/WhatsApp only) | $3.58 |
+| 25% | $20.55 |
+| 60% (model) | $44.32 |
+| 100% | $71.48 |
 
-A US deployment at $0.0083/segment is about 6x cheaper on SMS than Australia.
-Email-only deployments cost a fraction of an SMS-heavy one without any code
-change.
+The table holds the email/WhatsApp split at 75/25 of the non-SMS volume, so the
+60% row is the modelled mix. A US deployment at $0.0083/segment plus the same
+carrier fee is about **3.7x cheaper** on the full SMS rate (about 6x cheaper
+before carrier fees). Email-only deployments cost a fraction of an SMS-heavy one
+without any code change.
 
 WhatsApp sensitivity: utility at $0.0113 keeps it cheaper than SMS; marketing at
 $0.0842 makes it the most expensive channel. Do not assume utility classification
@@ -63,7 +71,8 @@ The operational work is:
 - one deploy per release (two units restarted);
 - a nightly backup and quarterly restore test;
 - provider/template renewals;
-- support, which is the largest variable outside the software.
+- support, which dominates the provider bill at low volume and is about
+  two-thirds of it at 1,000 requests/month.
 
 This is deliberately less infrastructure than a suite needs, because the
 foundation's value is the request policy and the measurement, not the runtime.
