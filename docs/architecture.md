@@ -49,7 +49,10 @@
 
 Both processes run the same image and read the same `DATABASE_PATH`. The worker
 can be replaced by `POST /internal/tick` from cron; the lease makes concurrent
-ticks safe either way.
+ticks safe either way. The HTTP process also schedules a 30-second fallback tick
+through the same lease, so a missing worker does not silently stop the queue. In
+the production layout the dedicated worker performs the normal loop; the web
+tick is a standby, not a second worker.
 
 ### Why a separate worker
 

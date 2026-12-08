@@ -9,7 +9,7 @@
 
 **A production-shaped template for building an AI reputation management system.** It is Google-first, multi-tenant, and built around a policy engine that makes review gating, incentives, staff quotas and duplicate asks structurally impossible. The full request, review, complaint and billing loop runs offline against simulators, with measured tests and a real benchmark behind it.
 
-[Case study](docs/case-study.md) · [Architecture](docs/architecture.md) · [Engineering notes](docs/engineering-notes.md) · [Runbook](docs/runbook.md) · [Live demo](https://curtisboadum.github.io/reputation-foundry/)
+[Case study](docs/case-study.md) · [Architecture](docs/architecture.md) · [Engineering notes](docs/engineering-notes.md) · [Runbook](docs/runbook.md) · [Project page](https://curtisboadum.github.io/reputation-foundry/)
 
 > **What this is:** a working reference implementation and starting point for a reputation product. It gives you the data model, policy layer, request lifecycle, provider boundaries, AI-assisted reply workflow, worker, admin UI, API, billing model, tests and operating documentation.
 >
@@ -97,7 +97,7 @@ flowchart LR
   M --> N[Complaint SLA]
 ```
 
-The HTTP service and worker are separate processes sharing one SQLite database. Only one worker holds the lease at a time. Provider adapters default to simulators, so the whole loop is testable without a Google project, a Twilio account or an email domain. A deeper walkthrough, including the state machine and the rejected alternatives, is in [architecture.md](docs/architecture.md).
+The HTTP service and worker are separate processes sharing one SQLite database. The HTTP process keeps a 30-second fallback tick so a missing worker does not stop the queue; the lease makes it a standby, not a second worker. Provider adapters default to simulators, so the whole loop is testable without a Google project, a Twilio account or an email domain. A deeper walkthrough, including the state machine and the rejected alternatives, is in [architecture.md](docs/architecture.md).
 
 ## Evidence, not assertions
 
